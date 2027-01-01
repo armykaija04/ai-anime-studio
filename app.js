@@ -6,7 +6,55 @@ const reset = document.querySelector("#reset-project");
 const generateStoryButton = document.querySelector("#generate-story");
 const storyOutput = document.querySelector("#story-output");
 
+const STORAGE_KEY = "ai-anime-studio-project-v1";
 let currentProject = null;
+let currentScript = null;
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      project: currentProject,
+      script: currentScript
+    }));
+  } catch (error) {
+    console.warn("ไม่สามารถบันทึกโปรเจกต์ในเบราว์เซอร์ได้", error);
+  }
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (!saved || !saved.project) return;
+    currentProject = saved.project;
+    currentScript = saved.script || null;
+    showProject(currentProject);
+    if (currentScript) renderEpisode(currentScript);
+  } catch (error) {
+    console.warn("ข้อมูลโปรเจกต์เดิมอ่านไม่ได้", error);
+  }
+}
+
+function showProject(project) {
+  const subtitleMap = { both: "ไทย + English", th: "ไทยเท่านั้น", en: "English only" };
+  titleOutput.textContent = project.title;
+  const values = [
+    ["แนวเรื่อง / ไอเดีย", project.premise],
+    ["ความยาวต่อตอน", project.duration + " นาที"],
+    ["เสียงพากย์", project.language],
+    ["คำบรรยาย", subtitleMap[project.subtitle] || "ไทย + English"]
+  ];
+  summary.replaceChildren(...values.map(([label, value]) => {
+    const item = document.createElement("div");
+    item.className = "summary-item";
+    const small = document.createElement("small");
+    small.textContent = label;
+    const strong = document.createElement("b");
+    strong.textContent = value;
+    item.append(small, strong);
+    return item;
+  }));
+  workspace.hidden = false;
+}
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -21,27 +69,11 @@ form.addEventListener("submit", (event) => {
     language: data.get("language") === "en" ? "English" : "ไทย",
     subtitle: data.get("subtitle")
   };
-  const subtitleMap = { both: "ไทย + English", th: "ไทยเท่านั้น", en: "English only" };
-  titleOutput.textContent = title;
-  const values = [
-    ["แนวเรื่อง / ไอเดีย", premise],
-    ["ความยาวต่อตอน", currentProject.duration + " นาที"],
-    ["เสียงพากย์", currentProject.language],
-    ["คำบรรยาย", subtitleMap[currentProject.subtitle] || "ไทย + English"]
-  ];
-  summary.replaceChildren(...values.map(([label, value]) => {
-    const item = document.createElement("div");
-    item.className = "summary-item";
-    const small = document.createElement("small");
-    small.textContent = label;
-    const strong = document.createElement("b");
-    strong.textContent = value;
-    item.append(small, strong);
-    return item;
-  }));
+  currentScript = null;
+  saveState();
+  showProject(currentProject);
   storyOutput.hidden = true;
   storyOutput.replaceChildren();
-  workspace.hidden = false;
   workspace.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
@@ -53,26 +85,36 @@ function addText(parent, tag, className, value) {
   return element;
 }
 
+function formatTime(seconds) {
+  const whole = Math.round(seconds);
+  return String(Math.floor(whole / 60)).padStart(2, "0") + ":" +
+    String(whole % 60).padStart(2, "0");
+}
+
 function buildOfflineEpisode(project) {
   const premise = project.premise;
   const isMoonStory = /จันทร์|พระจันทร์|คืน|ลึกลับ|หญิงสาว|เด็กหนุ่ม/.test(premise);
   const boy = { name: "อากิ", role: "เด็กหนุ่มผู้ช่างสงสัย", look: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า", voice: "ชายวัยหนุ่ม นุ่มนวล ช่างสงสัย" };
   const girl = { name: "ลูน่า", role: "หญิงสาวปริศนา", look: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว", voice: "หญิงสาวเสียงใส นุ่มลึกและเศร้าเล็กน้อย" };
   const setting = isMoonStory ? "ลานชมจันทร์ริมทะเลสาบในคืนพระจันทร์เต็มดวง" : "ถนนเงียบสงบในยามค่ำคืน";
+  const duration = Math.max(1, Math.min(3, Number(project.duration) || 1)) * 60;
   const scenes = [
-    { time: "00:00–00:15", place: setting, visual: "ภาพเปิดมุมกว้าง แสงจันทร์สะท้อนผิวน้ำ ลมพัดใบไม้ กล้องค่อย ๆ เคลื่อนเข้าหาอากิ", dialogue: [{ who: "ผู้บรรยาย", line: "ในคืนที่ทุกคนหลับใหล มีบางสิ่งกำลังรอให้ถูกค้นพบ" }, { who: boy.name, line: "แปลกจัง... ทำไมคืนนี้ถึงรู้สึกเหมือนมีใครกำลังเรียกเราอยู่" }] },
-    { time: "00:15–00:30", place: "ริมทะเลสาบใต้ต้นไม้ใหญ่", visual: "ลูน่าปรากฏตัวท่ามกลางละอองแสงสีเงิน กล้องจับภาพสีหน้าตกใจของอากิ", dialogue: [{ who: girl.name, line: "ในที่สุด... เธอก็มาถึง" }, { who: boy.name, line: "เธอเป็นใคร แล้วรู้จักฉันได้ยังไง?" }] },
-    { time: "00:30–00:45", place: "สะพานไม้เหนือผิวน้ำ", visual: "ทั้งสองยืนห่างกันเล็กน้อย แสงจันทร์ส่องผ่านหมอกบาง สีหน้าเธอเศร้าลง", dialogue: [{ who: girl.name, line: "ฉันกลับมาได้แค่คืนพระจันทร์เต็มดวง และทุกครั้ง ความทรงจำของฉันจะหายไปอีกนิด" }, { who: boy.name, line: "ถ้าอย่างนั้น... ฉันจะช่วยเธอจำทุกอย่างเอง" }] },
-    { time: "00:45–01:00", place: "ท้องฟ้าเหนือทะเลสาบ", visual: "จี้รูปดาวบนคออากิส่องแสงตอบรับกับแสงบนมือของลูน่า ตัดภาพใกล้ก่อนจบด้วยเงาปริศนาไกล ๆ", dialogue: [{ who: girl.name, line: "จี้นั่น... เป็นของคนที่เคยสัญญาว่าจะกลับมาหาฉัน" }, { who: "ผู้บรรยาย", line: "คำสัญญาที่ถูกลืม กำลังจะเปิดเผยความจริงในคืนถัดไป..." }] }
+    { place: setting, visual: "ภาพเปิดมุมกว้าง แสงจันทร์สะท้อนผิวน้ำ ลมพัดใบไม้ กล้องค่อย ๆ เคลื่อนเข้าหาอากิ", dialogue: [{ who: "ผู้บรรยาย", line: "ในคืนที่ทุกคนหลับใหล มีบางสิ่งกำลังรอให้ถูกค้นพบ" }, { who: boy.name, line: "แปลกจัง... ทำไมคืนนี้ถึงรู้สึกเหมือนมีใครกำลังเรียกเราอยู่" }] },
+    { place: "ริมทะเลสาบใต้ต้นไม้ใหญ่", visual: "ลูน่าปรากฏตัวท่ามกลางละอองแสงสีเงิน กล้องจับภาพสีหน้าตกใจของอากิ", dialogue: [{ who: girl.name, line: "ในที่สุด... เธอก็มาถึง" }, { who: boy.name, line: "เธอเป็นใคร แล้วรู้จักฉันได้ยังไง?" }] },
+    { place: "สะพานไม้เหนือผิวน้ำ", visual: "ทั้งสองยืนห่างกันเล็กน้อย แสงจันทร์ส่องผ่านหมอกบาง สีหน้าเธอเศร้าลง", dialogue: [{ who: girl.name, line: "ฉันกลับมาได้แค่คืนพระจันทร์เต็มดวง และทุกครั้ง ความทรงจำของฉันจะหายไปอีกนิด" }, { who: boy.name, line: "ถ้าอย่างนั้น... ฉันจะช่วยเธอจำทุกอย่างเอง" }] },
+    { place: "ท้องฟ้าเหนือทะเลสาบ", visual: "จี้รูปดาวบนคออากิส่องแสงตอบรับกับแสงบนมือของลูน่า ตัดภาพใกล้ก่อนจบด้วยเงาปริศนาไกล ๆ", dialogue: [{ who: girl.name, line: "จี้นั่น... เป็นของคนที่เคยสัญญาว่าจะกลับมาหาฉัน" }, { who: "ผู้บรรยาย", line: "คำสัญญาที่ถูกลืม กำลังจะเปิดเผยความจริงในคืนถัดไป..." }] }
   ];
-  return { episode: 1, title: project.title, logline: premise, duration_seconds: project.duration * 60, characters: [boy, girl], scenes };
+  scenes.forEach((scene, index) => {
+    scene.start_seconds = duration * index / scenes.length;
+    scene.end_seconds = duration * (index + 1) / scenes.length;
+    scene.time = formatTime(scene.start_seconds) + "–" + formatTime(scene.end_seconds);
+  });
+  return { episode: 1, title: project.title, logline: premise, duration_seconds: duration, characters: [boy, girl], scenes };
 }
 
-generateStoryButton.addEventListener("click", () => {
-  if (!currentProject) return;
-  const script = buildOfflineEpisode(currentProject);
+function renderEpisode(script) {
   storyOutput.replaceChildren();
-  addText(storyOutput, "h3", "story-section-title", "ตอนที่ 1 · " + script.title);
+  addText(storyOutput, "h3", "story-section-title", "ตอนที่ " + script.episode + " · " + script.title);
   addText(storyOutput, "p", "story-logline", "แก่นเรื่อง: " + script.logline);
   addText(storyOutput, "h4", "story-subtitle", "ตัวละครหลัก");
   const cast = document.createElement("div");
@@ -97,18 +139,30 @@ generateStoryButton.addEventListener("click", () => {
     storyOutput.append(card);
   });
   addText(storyOutput, "p", "story-disclaimer", "ต้นแบบนี้ใช้แม่แบบออฟไลน์เพื่อจัดโครงเรื่อง ไม่ใช่ผลลัพธ์จากโมเดล AI และยังไม่มีภาพ เสียง หรือไฟล์ MP4");
+  addText(storyOutput, "p", "story-disclaimer", "บันทึกโปรเจกต์ไว้ในเบราว์เซอร์เครื่องนี้แล้ว หากใช้ Safari เดิมและไม่ล้างข้อมูลเว็บไซต์ จะกลับมาเปิดต่อได้");
   storyOutput.hidden = false;
+}
+
+generateStoryButton.addEventListener("click", () => {
+  if (!currentProject) return;
+  currentScript = buildOfflineEpisode(currentProject);
+  saveState();
+  renderEpisode(currentScript);
   storyOutput.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 reset.addEventListener("click", () => {
   form.reset();
   currentProject = null;
+  currentScript = null;
+  try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
   storyOutput.hidden = true;
   storyOutput.replaceChildren();
   workspace.hidden = true;
   form.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+
+loadState();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
