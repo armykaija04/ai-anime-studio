@@ -290,7 +290,6 @@ function makeScenePrompt(script, scene) {
   const dialogue = scene.dialogue || [];
   const dialogueIds = dialogue.map(line => line.character_id).filter(id => id && id !== "narrator");
   const visual = String(scene.visual || "");
-  const visualLower = visual.toLocaleLowerCase();
   const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่/.test(visual);
 
   // A character's name being spoken or mentioned is not proof that they appear on screen.
