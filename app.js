@@ -9,12 +9,14 @@ const storyOutput = document.querySelector("#story-output");
 const STORAGE_KEY = "ai-anime-studio-project-v1";
 let currentProject = null;
 let currentScript = null;
+let episodeArchive = [];
 
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       project: currentProject,
-      script: currentScript
+      script: currentScript,
+      episodes: episodeArchive
     }));
   } catch (error) {
     console.warn("ไม่สามารถบันทึกโปรเจกต์ในเบราว์เซอร์ได้", error);
@@ -27,8 +29,10 @@ function loadState() {
     if (!saved || !saved.project) return;
     currentProject = saved.project;
     currentScript = saved.script || null;
+    episodeArchive = Array.isArray(saved.episodes) ? saved.episodes : (currentScript ? [currentScript] : []);
     showProject(currentProject);
     if (currentScript) renderEpisode(currentScript);
+    updateEpisodeControls();
   } catch (error) {
     console.warn("ข้อมูลโปรเจกต์เดิมอ่านไม่ได้", error);
   }
@@ -70,6 +74,7 @@ form.addEventListener("submit", (event) => {
     subtitle: data.get("subtitle")
   };
   currentScript = null;
+  episodeArchive = [];
   saveState();
   showProject(currentProject);
   storyOutput.hidden = true;
@@ -125,10 +130,56 @@ function buildOfflineEpisode(project) {
   return { episode: 1, title: project.title, logline: premise, duration_seconds: duration, style_guide: "อนิเมะกึ่งสมจริงแบบภาพยนตร์ แสงและสีต่อเนื่อง โทนแฟนตาซีดราม่า รายละเอียดตัวละครคงเดิมทุกฉาก", continuity_rules: ["ใช้ character_id เดิมทุกครั้งที่ตัวละครเดิมปรากฏ", "ห้ามเปลี่ยนใบหน้า ทรงผม สีตา และชุดหลักโดยไม่มีเหตุการณ์ในบท", "รักษาตำแหน่งทะเลสาบ ทิศทางแสงจันทร์ และพร็อพสำคัญให้ต่อเนื่อง", "เสียงของตัวละครต้องใช้ voice_id เดิมและคงบุคลิกการพูด"], relationships: [{ from: boy.id, to: girl.id, type: "คนแปลกหน้าที่เชื่อมโยงกันด้วยคำสัญญาในอดีต", status: "เริ่มต้นจากความสงสัยและค่อย ๆ เกิดความผูกพัน" }], characters: [boy, girl], scenes };
 }
 
+function buildNextEpisode(previous) {
+  const number = previous.episode + 1;
+  const characters = previous.characters.map(character => ({ ...character, personality: [...character.personality] }));
+  const boy = characters.find(character => character.id === "char_aki");
+  const girl = characters.find(character => character.id === "char_luna");
+  const scenes = [
+    { place: "ริมทะเลสาบหลังคืนพระจันทร์เต็มดวง", visual: "แสงแรกของรุ่งเช้าส่องผ่านหมอก อากิพบรอยสัญลักษณ์รูปดาวบนสะพาน", dialogue: [{ who: boy.name, line: "เมื่อคืนไม่ใช่ความฝัน... จี้นี้ยังอุ่นอยู่เลย" }, { who: "ผู้บรรยาย", line: "เมื่อแสงจันทร์จางลง เบาะแสชิ้นแรกกลับปรากฏขึ้น" }] },
+    { place: "ศาลาเก่าริมป่า", visual: "อากิตรวจดูสมุดบันทึกเก่า พบภาพวาดหญิงสาวผมสีเงินที่เหมือนลูน่า", dialogue: [{ who: boy.name, line: "ทำไมในสมุดเล่มนี้ถึงมีรูปเธอ ทั้งที่มันเก่ามากแล้ว?" }, { who: girl.name, line: "เพราะเรื่องของเราเริ่มต้นก่อนที่เธอจะจำได้" }] },
+    { place: "ทางเดินหินใต้ต้นไม้ใหญ่", visual: "ลูน่าชี้ไปยังสัญลักษณ์บนหน้ากระดาษ ลมพัดหน้าสมุดเปิดเอง", dialogue: [{ who: girl.name, line: "ถ้าอยากรู้ความจริง เราต้องตามหากุญแจที่หายไป" }, { who: boy.name, line: "งั้นเราไปด้วยกัน ฉันจะไม่ปล่อยให้เธอต้องตามหาคนเดียว" }] },
+    { place: "ประตูหินกลางป่า", visual: "สัญลักษณ์บนจี้ส่องแสง ประตูหินปรากฏรอยแตกและมีเสียงเคาะจากด้านใน", dialogue: [{ who: "ผู้บรรยาย", line: "เบื้องหลังประตูนั้น มีใครบางคนรู้จักคำสัญญาของทั้งคู่" }, { who: girl.name, line: "อากิ... ถ้าประตูเปิด อย่าเชื่อทุกสิ่งที่เธอเห็น" }] }
+  ];
+  const ids = { [boy.name]: boy.id, [girl.name]: girl.id, "ผู้บรรยาย": "narrator" };
+  scenes.forEach((scene, index) => {
+    scene.id = "scene_" + String(index + 1).padStart(2, "0");
+    scene.shot_type = ["establishing_wide", "close_up_clue", "two_shot", "mystery_reveal"][index];
+    scene.continuity_notes = "ต่อเนื่องจากตอน " + previous.episode + ": ใช้ตัวละคร character_id และ voice_id เดิม คงรูปลักษณ์และพร็อพจี้รูปดาว";
+    scene.dialogue = scene.dialogue.map(line => ({ ...line, character_id: ids[line.who] || "narrator", emotion: line.who === boy.name ? "determined" : line.who === girl.name ? "serious_mysterious" : "dramatic", delivery: line.who === "ผู้บรรยาย" ? "narration" : "character_voice" }));
+    scene.start_seconds = previous.duration_seconds * index / scenes.length;
+    scene.end_seconds = previous.duration_seconds * (index + 1) / scenes.length;
+    scene.time = formatTime(scene.start_seconds) + "–" + formatTime(scene.end_seconds);
+  });
+  return { ...previous, episode: number, title: "ตอนที่ " + number + " · กุญแจแห่งความทรงจำ", logline: "อากิและลูน่าตามหาเบาะแสของคำสัญญา ผ่านสมุดบันทึกเก่าและประตูหินลึกลับ", characters, scenes, previous_episode: previous.episode, continuity_summary: "ต่อจากตอน " + previous.episode + ": อากิและลูน่าร่วมมือกันตามหาความจริง จี้รูปดาวเป็นเบาะแสสำคัญ และลูน่ายังมีความทรงจำที่ไม่เปิดเผย" };
+}
+
+function updateEpisodeControls() {
+  const next = document.querySelector("#next-episode");
+  const archive = document.querySelector("#episode-archive");
+  if (next) next.disabled = episodeArchive.length === 0 || episodeArchive.length >= 12;
+  if (!archive) return;
+  archive.replaceChildren();
+  episodeArchive.forEach((episode, index) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "episode-chip" + (currentScript && currentScript.episode === episode.episode ? " selected" : "");
+    item.textContent = "ตอนที่ " + episode.episode + (index === episodeArchive.length - 1 ? " · ล่าสุด" : "");
+    item.addEventListener("click", () => {
+      currentScript = episode;
+      saveState();
+      renderEpisode(episode);
+      updateEpisodeControls();
+    });
+    archive.append(item);
+  });
+}
+
 function renderEpisode(script) {
   storyOutput.replaceChildren();
   addText(storyOutput, "h3", "story-section-title", "ตอนที่ " + script.episode + " · " + script.title);
   addText(storyOutput, "p", "story-logline", "แก่นเรื่อง: " + script.logline);
+  if (script.continuity_summary) addText(storyOutput, "p", "story-rule", "สรุปความต่อเนื่อง: " + script.continuity_summary);
   addText(storyOutput, "h4", "story-subtitle", "ตัวละครหลัก");
   const cast = document.createElement("div");
   cast.className = "cast-grid";
@@ -175,8 +226,23 @@ function renderEpisode(script) {
 generateStoryButton.addEventListener("click", () => {
   if (!currentProject) return;
   currentScript = buildOfflineEpisode(currentProject);
+  episodeArchive = [currentScript];
   saveState();
   renderEpisode(currentScript);
+  updateEpisodeControls();
+  storyOutput.scrollIntoView({ behavior: "smooth", block: "start" });
+  updateEpisodeControls();
+});
+
+const nextEpisodeButton = document.querySelector("#next-episode");
+if (nextEpisodeButton) nextEpisodeButton.addEventListener("click", () => {
+  if (!currentScript || episodeArchive.length >= 12) return;
+  const next = buildNextEpisode(currentScript);
+  episodeArchive.push(next);
+  currentScript = next;
+  saveState();
+  renderEpisode(next);
+  updateEpisodeControls();
   storyOutput.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
@@ -184,6 +250,7 @@ reset.addEventListener("click", () => {
   form.reset();
   currentProject = null;
   currentScript = null;
+  episodeArchive = [];
   try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
   storyOutput.hidden = true;
   storyOutput.replaceChildren();
