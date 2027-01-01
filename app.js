@@ -287,51 +287,64 @@ function makeCharacterPrompt(character, styleGuide) {
 }
 
 function makeScenePrompt(script, scene) {
-  const dialogue = scene.dialogue || [];
-  const dialogueIds = dialogue.map(line => line.character_id).filter(id => id && id !== "narrator");
   const visual = String(scene.visual || "");
-  const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่/.test(visual);
+  const characters = Array.isArray(script.characters) ? script.characters : [];
+  const escapeRegExp = value => String(value || "").replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+  const lower = value => String(value || "").toLocaleLowerCase();
 
-  // A character's name being spoken or mentioned is not proof that they appear on screen.
-  const visibleText = script.characters.reduce((text, character) => {
-    if (!character.name) return text;
-    const escaped = character.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return text.replace(new RegExp("(?:เอ่ยชื่อ|เรียกชื่อ|พูดชื่อ)\\s*" + escaped, "gi"), "");
-  }, visual);
+  // Dialogue identifies a voice, not necessarily an on-screen person.
+  // Only visual-action evidence may place a character in the frame.
+  let visualEvidence = visual;
+  characters.forEach(character => {
+    if (!character.name) return;
+    const name = escapeRegExp(character.name);
+    [
+      new RegExp("(?:เอ่ยชื่อ|เรียกชื่อ|พูดชื่อ|กล่าวชื่อ|กระซิบชื่อ)\\s*[“\\"']?" + name + "[”\\"']?", "gi"),
+      new RegExp("(?:say|says|said|calls?|called|whispers?|shouts?)\\s+[“\\"']?" + name + "[”\\"']?", "gi")
+    ].forEach(pattern => { visualEvidence = visualEvidence.replace(pattern, " "); });
+  });
 
-  const cast = script.characters.filter(character => {
-    const explicitlySpeaking = dialogueIds.includes(character.id);
-    const mentionedVisibly = character.name && visibleText.toLocaleLowerCase().includes(character.name.toLocaleLowerCase());
-    const roleVisible = character.role && visibleText.toLocaleLowerCase().includes(character.role.toLocaleLowerCase());
-    return explicitlySpeaking || mentionedVisibly || roleVisible || groupPresence;
+  const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่|the two of them|both characters/i.test(visualEvidence);
+  const cast = characters.filter(character => {
+    if (!character.name) return false;
+    const namedInAction = lower(visualEvidence).includes(lower(character.name));
+    return namedInAction || (groupPresence && characters.length === 2);
   });
 
   const locks = cast.map(character => {
-    const name = character.name + ": " + character.continuity_lock;
-    const namePattern = character.name ? character.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
-    const explicitlyReflection = namePattern && new RegExp("(?:เงาสะท้อน|ภาพสะท้อน)\\s*ของ\\s*" + namePattern, "i").test(visual);
-    const explicitlyShadow = namePattern && new RegExp("(?:เงาสะท้อน|ภาพสะท้อน|เงา|ร่างเงา)\\s*ของ\\s*" + namePattern, "i").test(visual);
-    const presence = explicitlyReflection
-      ? "SCENE PRESENCE: depict this character only as the specified mirror/reflected image, not as an additional physical person."
-      : explicitlyShadow
-        ? "SCENE PRESENCE: depict this character's specifically described shadow form; do not turn other characters into shadows."
-        : "SCENE PRESENCE: depict this character physically in the action described; keep any separate mysterious shadow/entity distinct.";
-    return name + "\n" + presence;
+    const namePattern = escapeRegExp(character.name);
+    const namedReflection = new RegExp("(?:เงาสะท้อน|ภาพสะท้อน|reflection)\\s*(?:ของ|of)\\s*" + namePattern, "i").test(visual);
+    const namedShadow = new RegExp("(?:เงา|ร่างเงา|shadow)\\s*(?:ของ|of)\\s*" + namePattern, "i").test(visual);
+    const presence = namedReflection
+      ? "SCENE PRESENCE: show this character only as their explicitly described reflection; do not add a second physical copy unless the visual action also explicitly shows the real person."
+      : namedShadow
+        ? "SCENE PRESENCE: show only the specifically described shadow/form of this character; do not transform other characters."
+        : "SCENE PRESENCE: this character is explicitly named in the visual action; depict them physically as described. Do not add other characters.";
+    return character.name + ": " + (character.continuity_lock || "preserve established appearance") + "\n" + presence;
   }).join("\n");
 
-  const hasUnidentifiedShadow = /เงา|shadow/i.test(visual) &&
-    !script.characters.some(character => character.name && new RegExp("(?:เงา|ร่างเงา)\\s*ของ\\s*" + character.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(visual));
+  // Remove only shadow phrases explicitly attributed to a named character.
+  // Any remaining shadow reference is an unidentified visual presence.
+  let unassignedShadowText = visual;
+  characters.forEach(character => {
+    if (!character.name) return;
+    const name = escapeRegExp(character.name);
+    const attributedShadow = new RegExp("(?:เงาสะท้อน|ภาพสะท้อน|เงา|ร่างเงา|shadow|reflection)\\s*(?:ของ|of)\\s*" + name, "gi");
+    unassignedShadowText = unassignedShadowText.replace(attributedShadow, " ");
+  });
+  const hasUnidentifiedShadow = /เงา|ร่างเงา|shadow/i.test(unassignedShadowText);
   const entityNote = hasUnidentifiedShadow
-    ? "MYSTERY ENTITY: depict the mentioned shadow as a separate unidentified presence. Do not assume it is Aki's or Luna's shadow, and do not duplicate either character."
+    ? "MYSTERY ENTITY: include one separate, unidentified shadow-like presence only because the visual action explicitly describes an unattributed shadow. Do not assign it to a named character or duplicate the cast."
     : "";
 
   const negativeItems = [
     ...cast.flatMap(character => (character.negative_prompt || "").split(",")),
+    "unlisted characters",
+    "unintended duplicate people",
     "different face",
     "inconsistent costume",
     "extra fingers",
     "deformed hands",
-    "unintended duplicate people",
     "text",
     "subtitles",
     "logo",
@@ -339,7 +352,7 @@ function makeScenePrompt(script, scene) {
   ];
   const seenNegatives = new Set();
   const negatives = negativeItems.map(item => item.trim()).filter(Boolean).filter(item => {
-    const key = item.toLocaleLowerCase();
+    const key = lower(item);
     if (seenNegatives.has(key)) return false;
     seenNegatives.add(key);
     return true;
@@ -351,15 +364,14 @@ function makeScenePrompt(script, scene) {
     "SCENE: " + scene.place,
     "VISUAL ACTION: " + visual,
     "CAMERA: " + (scene.shot_type || "cinematic composition"),
-    "CHARACTER CONTINUITY:\n" + (locks || "No named character is confirmed visible; preserve any unidentified figure as a separate mysterious entity."),
+    "CHARACTER CONTINUITY:\n" + (locks || "No named character is confirmed visible. Do not invent or add a character; show only the environment and any explicitly described unidentified presence."),
     entityNote,
     "SCENE CONTINUITY: " + (scene.continuity_notes || ""),
-    "PROP AND LIGHTING CONTINUITY: preserve recurring important props, including the star-shaped pendant, and maintain the established moonlight direction and lakeside geography whenever relevant to this scene.",
+    "PROP AND LIGHTING CONTINUITY: preserve recurring important props, including the star-shaped pendant, and maintain established lighting direction and geography whenever relevant to this scene.",
     "COMPOSITION: vertical 9:16 frame, cinematic lighting, detailed background, expressive natural poses, coherent perspective.",
     "NEGATIVE: " + negatives.join(", ")
   ].filter(Boolean).join("\n\n");
 }
-
 function buildVisualPackage(script) {
   return {
     format: "AI Anime Studio Visual Prompt Pack",
