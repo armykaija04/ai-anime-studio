@@ -283,13 +283,13 @@ function makeCharacterPrompt(character, styleGuide) {
     "VISUAL DESCRIPTION: " + character.visual_prompt,
     "Keep the same face, hairstyle, eye color, body proportions and primary outfit in every image.",
     "No text, captions, logos or watermark."
-  ].join("\\n");
+  ].join("\n");
 }
 
 function makeScenePrompt(script, scene) {
   const ids = new Set((scene.dialogue || []).map(line => line.character_id).filter(id => id && id !== "narrator"));
   const cast = script.characters.filter(character => ids.has(character.id));
-  const locks = cast.map(character => character.name + ": " + character.continuity_lock).join("\\n");
+  const locks = cast.map(character => character.name + ": " + character.continuity_lock).join("\n");
   const negatives = cast.map(character => character.negative_prompt).filter(Boolean).join(", ");
   return [
     script.style_guide || "cinematic semi-realistic anime",
@@ -297,11 +297,11 @@ function makeScenePrompt(script, scene) {
     "SCENE: " + scene.place,
     "VISUAL ACTION: " + scene.visual,
     "CAMERA: " + (scene.shot_type || "cinematic composition"),
-    "CHARACTER CONTINUITY:\\n" + (locks || "No named character required"),
+    "CHARACTER CONTINUITY:\n" + (locks || "No named character required"),
     "SCENE CONTINUITY: " + (scene.continuity_notes || ""),
     "COMPOSITION: vertical 9:16 frame, cinematic lighting, detailed background, expressive natural poses, coherent perspective.",
     "NEGATIVE: " + [negatives, "different face, inconsistent costume, extra fingers, deformed hands, duplicate people, text, subtitles, logo, watermark"].filter(Boolean).join(", ")
-  ].join("\\n\\n");
+  ].join("\n\n");
 }
 
 function buildVisualPackage(script) {
