@@ -14,3 +14,15 @@
 .validation-pass,.validation-fail{margin:.35rem 0;font-size:.92rem}
 .validation-pass{color:#79d7a0}
 .validation-fail{color:#f0b36d}
+
+
+.visual-pack{margin:18px 0;padding:14px;border:1px solid #514778;border-radius:13px;background:linear-gradient(145deg,#19172b,#111522)}
+.visual-pack h4{margin:0 0 7px;font-size:15px}
+.visual-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.prompt-copy{border:1px solid #555071;background:#24243a;color:#eeeaff;border-radius:8px;padding:9px 11px;font:500 11px inherit;cursor:pointer;margin-top:8px}
+.prompt-copy:active{transform:scale(.98)}
+.visual-item{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;margin:0;border-top:1px solid #ffffff12;color:#cbd0e2;font-size:11px;line-height:1.6}
+.visual-item .prompt-copy{flex-shrink:0;margin:0}
+.cast-card .prompt-copy{width:100%}
+.scene-card>.prompt-copy{width:100%}
+@media(max-width:520px){.visual-actions{display:grid;grid-template-columns:1fr}.visual-actions .prompt-copy{width:100%}.visual-item{align-items:flex-start}.visual-item .prompt-copy{width:100%}}
