@@ -259,11 +259,39 @@ function updateEpisodeControls() {
   });
 }
 
+function validateEpisode(script) {
+  const checks = [];
+  const characters = Array.isArray(script.characters) ? script.characters : [];
+  const scenes = Array.isArray(script.scenes) ? script.scenes : [];
+  const ids = new Set(characters.map(character => character.id));
+  checks.push({ label: "มีตัวละครและรหัสประจำตัวครบ", ok: characters.length > 0 && characters.every(c => c.id && c.name) });
+  checks.push({ label: "ตัวละครทุกตัวมีรหัสเสียง", ok: characters.length > 0 && characters.every(c => c.voice_id) });
+  checks.push({ label: "มีฉากและรหัสฉากไม่ซ้ำ", ok: scenes.length > 0 && new Set(scenes.map(s => s.id)).size === scenes.length && scenes.every(s => s.id) });
+  const dialogueLines = scenes.flatMap(scene => Array.isArray(scene.dialogue) ? scene.dialogue : []);
+  checks.push({ label: "บทสนทนาอ้างถึงตัวละครที่มีอยู่", ok: dialogueLines.length > 0 && dialogueLines.every(line => line.character_id === "narrator" || ids.has(line.character_id)) });
+  checks.push({ label: "ทุกฉากมีสถานที่ ภาพ และบทสนทนา", ok: scenes.length > 0 && scenes.every(scene => scene.place && scene.visual && Array.isArray(scene.dialogue) && scene.dialogue.length > 0) });
+  checks.push({ label: "ช่วงเวลาฉากเรียงต่อกันและไม่เกินความยาวตอน", ok: scenes.length > 0 && scenes.every((scene, i) => Number.isFinite(scene.start_seconds) && Number.isFinite(scene.end_seconds) && scene.end_seconds > scene.start_seconds && (i === 0 ? scene.start_seconds === 0 : Math.abs(scene.start_seconds - scenes[i-1].end_seconds) < 0.01) && scene.end_seconds <= script.duration_seconds + 0.01) });
+  checks.push({ label: "มีกฎคุมความต่อเนื่อง", ok: Array.isArray(script.continuity_rules) && script.continuity_rules.length > 0 && scenes.every(scene => scene.continuity_notes) });
+  return checks;
+}
+
 function renderEpisode(script) {
   storyOutput.replaceChildren();
   addText(storyOutput, "h3", "story-section-title", "ตอนที่ " + script.episode + " · " + script.title);
   addText(storyOutput, "p", "story-logline", "แก่นเรื่อง: " + script.logline);
   if (script.continuity_summary) addText(storyOutput, "p", "story-rule", "สรุปความต่อเนื่อง: " + script.continuity_summary);
+  const validation = validateEpisode(script);
+  const report = document.createElement("section");
+  report.className = "validation-report";
+  addText(report, "h4", "", "ตรวจสอบความต่อเนื่องของตอน");
+  addText(report, "p", "validation-score", validation.every(item => item.ok) ? "ผ่าน " + validation.filter(item => item.ok).length + "/" + validation.length + " รายการ" : "ผ่าน " + validation.filter(item => item.ok).length + "/" + validation.length + " รายการ · พบจุดที่ต้องตรวจ");
+  validation.forEach(item => {
+    const row = document.createElement("p");
+    row.className = item.ok ? "validation-pass" : "validation-fail";
+    row.textContent = (item.ok ? "✓ " : "⚠ ") + item.label;
+    report.append(row);
+  });
+  storyOutput.append(report);
   addText(storyOutput, "h4", "story-subtitle", "ตัวละครหลัก");
   const cast = document.createElement("div");
   cast.className = "cast-grid";
