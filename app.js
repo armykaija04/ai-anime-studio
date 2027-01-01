@@ -441,6 +441,99 @@ function downloadVisualPackage(script) {
   URL.revokeObjectURL(url);
 }
 
+let nextImageAllowedAt = 0;
+let imageCooldownTimer = null;
+
+function makeSceneImageUrl(prompt) {
+  return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
+    "?width=768&height=1365&nologo=true";
+}
+
+function startImageCooldown() {
+  nextImageAllowedAt = Date.now() + 46000;
+  if (imageCooldownTimer) window.clearInterval(imageCooldownTimer);
+  const update = () => {
+    const remaining = Math.max(0, Math.ceil((nextImageAllowedAt - Date.now()) / 1000));
+    document.querySelectorAll(".generate-scene-image").forEach(button => {
+      button.disabled = remaining > 0;
+      button.textContent = remaining > 0 ? "รอ " + remaining + " วินาที" : "สร้างภาพฉากนี้ (ฟรี)";
+    });
+    if (!remaining && imageCooldownTimer) {
+      window.clearInterval(imageCooldownTimer);
+      imageCooldownTimer = null;
+    }
+  };
+  update();
+  imageCooldownTimer = window.setInterval(update, 1000);
+}
+
+function attachSceneImageControls(container, script, scene) {
+  const panel = document.createElement("div");
+  panel.className = "scene-image-panel";
+  const title = document.createElement("b");
+  title.textContent = "ภาพฉาก";
+  const note = document.createElement("p");
+  note.className = "scene-image-note";
+  note.textContent = "ใช้บริการสร้างภาพฟรีแบบไม่ต้องสมัครและไม่ใช้ API key จำกัดประมาณ 1 ภาพต่อ 45 วินาทีต่อ IP ภาพเป็นไฟล์จากบริการภายนอก";
+  panel.append(title, note);
+
+  const preview = document.createElement("img");
+  preview.className = "scene-image-preview";
+  preview.alt = "ภาพอนิเมะ " + scene.place;
+  preview.hidden = true;
+  preview.loading = "lazy";
+  const status = document.createElement("p");
+  status.className = "scene-image-status";
+  const openLink = document.createElement("a");
+  openLink.className = "scene-image-open";
+  openLink.target = "_blank";
+  openLink.rel = "noopener";
+  openLink.textContent = "เปิดภาพเพื่อบันทึก";
+  openLink.hidden = true;
+
+  const generate = document.createElement("button");
+  generate.type = "button";
+  generate.className = "prompt-copy generate-scene-image";
+  generate.textContent = "สร้างภาพฉากนี้ (ฟรี)";
+  generate.disabled = Date.now() < nextImageAllowedAt;
+  generate.addEventListener("click", () => {
+    if (Date.now() < nextImageAllowedAt) return;
+    const prompt = makeScenePrompt(script, scene);
+    const imageUrl = makeSceneImageUrl(prompt);
+    scene.generated_image_url = imageUrl;
+    saveState();
+    status.textContent = "กำลังส่งคำสั่งสร้างภาพ…";
+    preview.hidden = false;
+    preview.onload = () => {
+      status.textContent = "สร้างภาพและแสดงผลแล้ว";
+      openLink.href = imageUrl;
+      openLink.hidden = false;
+    };
+    preview.onerror = () => {
+      status.textContent = "โหลดภาพไม่สำเร็จ อาจเป็นเพราะบริการไม่พร้อมหรือจำกัดการใช้งาน ลองใหม่ภายหลัง";
+      preview.hidden = true;
+      openLink.hidden = true;
+    };
+    preview.src = imageUrl;
+    openLink.href = imageUrl;
+    startImageCooldown();
+  });
+
+  if (scene.generated_image_url) {
+    preview.src = scene.generated_image_url;
+    preview.hidden = false;
+    openLink.href = scene.generated_image_url;
+    openLink.hidden = false;
+    status.textContent = "มีลิงก์ภาพที่เคยสร้างไว้ในตอนนี้";
+    preview.onerror = () => {
+      status.textContent = "ลิงก์ภาพเดิมเปิดไม่ได้แล้ว อาจถูกลบหรือบริการไม่พร้อม";
+      preview.hidden = true;
+    };
+  }
+  panel.append(generate, status, preview, openLink);
+  container.append(panel);
+}
+
 function renderEpisode(script) {
   storyOutput.replaceChildren();
   addText(storyOutput, "h3", "story-section-title", "ตอนที่ " + script.episode + " · " + script.title);
@@ -526,6 +619,7 @@ function renderEpisode(script) {
     copyScene.addEventListener("click", () => copyStudioText(makeScenePrompt(script, scene), copyScene));
     item.append(copyScene);
     visualSection.append(item);
+    attachSceneImageControls(visualSection, script, scene);
   });
   storyOutput.append(visualSection);
   addText(storyOutput, "h4", "story-subtitle", "ลำดับฉากและบทสนทนา");
