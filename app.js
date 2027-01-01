@@ -378,9 +378,19 @@ function buildVisualPackage(script) {
     characters: script.characters.map(character => ({
       id: character.id,
       name: character.name,
+      role: character.role,
       continuity_lock: character.continuity_lock,
+      voice: character.voice,
+      voice_id: character.voice_id,
       visual_prompt: makeCharacterPrompt(character, script.style_guide),
       negative_prompt: character.negative_prompt
+    })),
+    voice_profiles: script.characters.map(character => ({
+      character_id: character.id,
+      character_name: character.name,
+      voice_id: character.voice_id,
+      voice_description: character.voice,
+      continuity_rule: "ใช้ voice_id เดิมและคงบุคลิก น้ำเสียง จังหวะ และอารมณ์การพูดของตัวละครนี้ในทุกตอน"
     })),
     scenes: script.scenes.map(scene => ({
       id: scene.id,
