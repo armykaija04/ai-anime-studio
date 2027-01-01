@@ -310,7 +310,7 @@ function makeScenePrompt(script, scene) {
     const name = character.name + ": " + character.continuity_lock;
     const namePattern = character.name ? character.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
     const explicitlyReflection = namePattern && new RegExp("(?:เงาสะท้อน|ภาพสะท้อน)\\s*ของ\\s*" + namePattern, "i").test(visual);
-    const explicitlyShadow = namePattern && new RegExp("(?:เงา|ร่างเงา)\\s*ของ\\s*" + namePattern, "i").test(visual);
+    const explicitlyShadow = namePattern && new RegExp("(?:เงาสะท้อน|ภาพสะท้อน|เงา|ร่างเงา)\\s*ของ\\s*" + namePattern, "i").test(visual);
     const presence = explicitlyReflection
       ? "SCENE PRESENCE: depict this character only as the specified mirror/reflected image, not as an additional physical person."
       : explicitlyShadow
