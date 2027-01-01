@@ -444,6 +444,57 @@ function downloadVisualPackage(script) {
 let nextImageAllowedAt = 0;
 let imageCooldownTimer = null;
 
+// Keep the full production prompt for export, but send a short, scene-first
+// prompt to image services so the main action and cast are not buried.
+function makeSceneImagePrompt(script, scene) {
+  const visual = String(scene.visual || "");
+  const characters = Array.isArray(script.characters) ? script.characters : [];
+  const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่|the two of them|both characters/i.test(visual);
+  const cast = characters.filter(character =>
+    character.name && (
+      visual.includes(character.name) ||
+      (groupPresence && characters.length === 2)
+    )
+  );
+
+  const characterDescriptions = cast.map(character => {
+    if (character.id === "char_aki") {
+      return "AKI: young man, slightly messy black hair, brown eyes, navy blue cloak/jacket, star-shaped pendant. Keep this exact design.";
+    }
+    if (character.id === "char_luna") {
+      return "LUNA: young woman, long silver hair, pale blue eyes, flowing white dress. Keep this exact design.";
+    }
+    const description = String(character.visual_prompt || character.continuity_lock || character.name)
+      .replace(/\s+/g, " ").slice(0, 260);
+    return character.name + ": " + description;
+  });
+
+  let sceneDescription = "Depict this exact action: " + visual;
+  if (/ทั้งคู่.*วิ่งผ่านอุโมงค์|ทั้งคู่วิ่งผ่านอุโมงค์/.test(visual)) {
+    sceneDescription = "Aki and Luna are both clearly visible, running side by side through an ancient ruined stone temple tunnel at night. They are fleeing from mysterious footsteps behind them. The star-shaped pendant on Aki's chest glows and flashes, lighting their frightened faces. Show the tunnel environment, full-body action, and clear forward movement.";
+  } else if (/เงาสะท้อนของอากิ/.test(visual)) {
+    sceneDescription = "Aki stands directly before a large cracked mirror in a ruined chamber. Show Aki's real body and his separate mirror reflection together in the same composition. The reflection is delayed and smiles independently. No other people.";
+  } else if (/ลูน่ายื่นมือจับอากิ/.test(visual)) {
+    sceneDescription = "Luna reaches out and firmly holds Aki on a narrow stone balcony above a deep abyss. A separate mysterious shadow behind them slowly takes a human-like shape. Show both characters and the shadow distinctly.";
+  } else if (/เงาหยุดอยู่หลังเส้นแสง/.test(visual)) {
+    sceneDescription = "On stone stairs leading toward the water, one unidentified shadow stops behind a bright line of moonlight and leaves a small scrap of paper on the ground. Show the environment, the shadow, the light boundary and the paper; do not show Aki or Luna.";
+  }
+
+  const castText = characterDescriptions.length
+    ? "ONLY THESE VISIBLE CHARACTERS (" + cast.length + "): " + characterDescriptions.join(" ")
+    : "NO named characters visible. Do not invent people.";
+
+  return [
+    "Create ONE cinematic semi-realistic anime film still, vertical portrait 9:16.",
+    "SCENE LOCATION: " + String(scene.place || "cinematic fantasy environment") + ".",
+    "MAIN ACTION: " + sceneDescription,
+    castText,
+    "COMPOSITION: wide or medium-wide environmental shot, full bodies when the action requires running, readable poses, clear spatial relationships, detailed background, dramatic moonlit lighting.",
+    "VISUAL STYLE: polished semi-realistic Japanese anime film, natural anatomy, expressive faces, coherent perspective, consistent color grading.",
+    "STRICT EXCLUSIONS: no portrait-only framing, no wedding clothes, no pink outfit, no extra people, no duplicate characters, no character redesign, no text, no subtitles, no logo, no watermark."
+  ].join("\n");
+}
+
 function makeSceneImageUrl(prompt) {
   return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
     "?width=768&height=1365&nologo=true";
@@ -498,7 +549,7 @@ function attachSceneImageControls(container, script, scene) {
   generate.disabled = Date.now() < nextImageAllowedAt;
   generate.addEventListener("click", () => {
     if (Date.now() < nextImageAllowedAt) return;
-    const prompt = makeScenePrompt(script, scene);
+    const prompt = makeSceneImagePrompt(script, scene);
     const imageUrl = makeSceneImageUrl(prompt);
     scene.generated_image_url = imageUrl;
     saveState();
