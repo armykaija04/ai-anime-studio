@@ -147,7 +147,8 @@ function renderEpisode(script) {
     card.className = "scene-card";
     addText(card, "div", "scene-time", "ฉาก " + (index + 1) + " · " + scene.time);
     addText(card, "b", "", scene.place);
-    addText(card, "p", "scene-visual", "ภาพ: " + scene.visual);\n    addText(card, "p", "scene-visual", "มุมกล้อง: " + scene.shot_type + " · ความต่อเนื่อง: " + scene.continuity_notes);
+    addText(card, "p", "scene-visual", "ภาพ: " + scene.visual);
+    addText(card, "p", "scene-visual", "มุมกล้อง: " + scene.shot_type + " · ความต่อเนื่อง: " + scene.continuity_notes);
     scene.dialogue.forEach(line => addText(card, "p", "dialogue-line", line.who + ": “" + line.line + "” · อารมณ์: " + line.emotion));
     storyOutput.append(card);
   });
