@@ -94,8 +94,8 @@ function formatTime(seconds) {
 function buildOfflineEpisode(project) {
   const premise = project.premise;
   const isMoonStory = /จันทร์|พระจันทร์|คืน|ลึกลับ|หญิงสาว|เด็กหนุ่ม/.test(premise);
-  const boy = { name: "อากิ", role: "เด็กหนุ่มผู้ช่างสงสัย", look: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า", voice: "ชายวัยหนุ่ม นุ่มนวล ช่างสงสัย" };
-  const girl = { name: "ลูน่า", role: "หญิงสาวปริศนา", look: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว", voice: "หญิงสาวเสียงใส นุ่มลึกและเศร้าเล็กน้อย" };
+  const boy = { id: "char_aki", name: "อากิ", role: "เด็กหนุ่มผู้ช่างสงสัย", look: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า", voice: "ชายวัยหนุ่ม นุ่มนวล ช่างสงสัย", voice_id: "th-male-gentle-01", continuity_lock: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า" };
+  const girl = { id: "char_luna", name: "ลูน่า", role: "หญิงสาวปริศนา", look: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว", voice: "หญิงสาวเสียงใส นุ่มลึกและเศร้าเล็กน้อย", voice_id: "th-female-soft-01", continuity_lock: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว" };
   const setting = isMoonStory ? "ลานชมจันทร์ริมทะเลสาบในคืนพระจันทร์เต็มดวง" : "ถนนเงียบสงบในยามค่ำคืน";
   const duration = Math.max(1, Math.min(3, Number(project.duration) || 1)) * 60;
   const scenes = [
@@ -104,7 +104,20 @@ function buildOfflineEpisode(project) {
     { place: "สะพานไม้เหนือผิวน้ำ", visual: "ทั้งสองยืนห่างกันเล็กน้อย แสงจันทร์ส่องผ่านหมอกบาง สีหน้าเธอเศร้าลง", dialogue: [{ who: girl.name, line: "ฉันกลับมาได้แค่คืนพระจันทร์เต็มดวง และทุกครั้ง ความทรงจำของฉันจะหายไปอีกนิด" }, { who: boy.name, line: "ถ้าอย่างนั้น... ฉันจะช่วยเธอจำทุกอย่างเอง" }] },
     { place: "ท้องฟ้าเหนือทะเลสาบ", visual: "จี้รูปดาวบนคออากิส่องแสงตอบรับกับแสงบนมือของลูน่า ตัดภาพใกล้ก่อนจบด้วยเงาปริศนาไกล ๆ", dialogue: [{ who: girl.name, line: "จี้นั่น... เป็นของคนที่เคยสัญญาว่าจะกลับมาหาฉัน" }, { who: "ผู้บรรยาย", line: "คำสัญญาที่ถูกลืม กำลังจะเปิดเผยความจริงในคืนถัดไป..." }] }
   ];
+  const characterIds = { [boy.name]: boy.id, [girl.name]: girl.id, "ผู้บรรยาย": "narrator" };
   scenes.forEach((scene, index) => {
+    scene.id = "scene_" + String(index + 1).padStart(2, "0");
+    scene.shot_type = ["establishing_wide", "medium_reveal", "two_shot", "close_up_cliffhanger"][index];
+    scene.continuity_notes = index === 0
+      ? "กำหนดตำแหน่งทะเลสาบและทิศทางแสงจันทร์เป็นภาพอ้างอิงของตอน"
+      : "คงชุด ทรงผม สีตา และทิศทางแสงจันทร์ให้ตรงกับฉากก่อนหน้า";
+    scene.dialogue = scene.dialogue.map((line, lineIndex) => ({
+      ...line,
+      character_id: characterIds[line.who] || "narrator",
+      emotion: line.who === boy.name ? (index === 0 ? "curious" : "determined") :
+        line.who === girl.name ? (index === 2 ? "sad" : "gentle_mysterious") : "dramatic",
+      delivery: line.who === "ผู้บรรยาย" ? "narration" : "character_voice"
+    }));
     scene.start_seconds = duration * index / scenes.length;
     scene.end_seconds = duration * (index + 1) / scenes.length;
     scene.time = formatTime(scene.start_seconds) + "–" + formatTime(scene.end_seconds);
@@ -134,8 +147,8 @@ function renderEpisode(script) {
     card.className = "scene-card";
     addText(card, "div", "scene-time", "ฉาก " + (index + 1) + " · " + scene.time);
     addText(card, "b", "", scene.place);
-    addText(card, "p", "scene-visual", "ภาพ: " + scene.visual);
-    scene.dialogue.forEach(line => addText(card, "p", "dialogue-line", line.who + ": “" + line.line + "”"));
+    addText(card, "p", "scene-visual", "ภาพ: " + scene.visual);\n    addText(card, "p", "scene-visual", "มุมกล้อง: " + scene.shot_type + " · ความต่อเนื่อง: " + scene.continuity_notes);
+    scene.dialogue.forEach(line => addText(card, "p", "dialogue-line", line.who + ": “" + line.line + "” · อารมณ์: " + line.emotion));
     storyOutput.append(card);
   });
   addText(storyOutput, "p", "story-disclaimer", "ต้นแบบนี้ใช้แม่แบบออฟไลน์เพื่อจัดโครงเรื่อง ไม่ใช่ผลลัพธ์จากโมเดล AI และยังไม่มีภาพ เสียง หรือไฟล์ MP4");
