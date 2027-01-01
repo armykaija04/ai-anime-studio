@@ -293,22 +293,18 @@ function makeScenePrompt(script, scene) {
   const lower = value => String(value || "").toLocaleLowerCase();
 
   // Dialogue identifies a voice, not necessarily an on-screen person.
-  // Only visual-action evidence may place a character in the frame.
   let visualEvidence = visual;
   characters.forEach(character => {
     if (!character.name) return;
     const name = escapeRegExp(character.name);
-    [
-      new RegExp("(?:เอ่ยชื่อ|เรียกชื่อ|พูดชื่อ|กล่าวชื่อ|กระซิบชื่อ)\\s*[“\\"']?" + name + "[”\\"']?", "gi"),
-      new RegExp("(?:say|says|said|calls?|called|whispers?|shouts?)\\s+[“\\"']?" + name + "[”\\"']?", "gi")
-    ].forEach(pattern => { visualEvidence = visualEvidence.replace(pattern, " "); });
+    const spokenName = new RegExp("(?:เอ่ยชื่อ|เรียกชื่อ|พูดชื่อ|กล่าวชื่อ|กระซิบชื่อ)\\s*" + name, "gi");
+    visualEvidence = visualEvidence.replace(spokenName, " ");
   });
 
   const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่|the two of them|both characters/i.test(visualEvidence);
   const cast = characters.filter(character => {
     if (!character.name) return false;
-    const namedInAction = lower(visualEvidence).includes(lower(character.name));
-    return namedInAction || (groupPresence && characters.length === 2);
+    return lower(visualEvidence).includes(lower(character.name)) || (groupPresence && characters.length === 2);
   });
 
   const locks = cast.map(character => {
@@ -323,8 +319,6 @@ function makeScenePrompt(script, scene) {
     return character.name + ": " + (character.continuity_lock || "preserve established appearance") + "\n" + presence;
   }).join("\n");
 
-  // Remove only shadow phrases explicitly attributed to a named character.
-  // Any remaining shadow reference is an unidentified visual presence.
   let unassignedShadowText = visual;
   characters.forEach(character => {
     if (!character.name) return;
