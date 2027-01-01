@@ -94,8 +94,8 @@ function formatTime(seconds) {
 function buildOfflineEpisode(project) {
   const premise = project.premise;
   const isMoonStory = /จันทร์|พระจันทร์|คืน|ลึกลับ|หญิงสาว|เด็กหนุ่ม/.test(premise);
-  const boy = { id: "char_aki", name: "อากิ", role: "เด็กหนุ่มผู้ช่างสงสัย", look: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า", voice: "ชายวัยหนุ่ม นุ่มนวล ช่างสงสัย", voice_id: "th-male-gentle-01", continuity_lock: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า" };
-  const girl = { id: "char_luna", name: "ลูน่า", role: "หญิงสาวปริศนา", look: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว", voice: "หญิงสาวเสียงใส นุ่มลึกและเศร้าเล็กน้อย", voice_id: "th-female-soft-01", continuity_lock: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว" };
+  const boy = { id: "char_aki", name: "อากิ", role: "เด็กหนุ่มผู้ช่างสงสัย", age_range: "วัยรุ่นตอนปลาย", personality: ["ช่างสงสัย", "กล้าตัดสินใจเมื่อคนสำคัญเดือดร้อน", "เก็บความรู้สึกเก่ง"], motivation: "ค้นหาความจริงของจี้รูปดาวและคำสัญญาในอดีต", look: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า", voice: "ชายวัยหนุ่ม นุ่มนวล ช่างสงสัย", voice_id: "th-male-gentle-01", continuity_lock: "ผมดำยุ่งเล็กน้อย ดวงตาสีน้ำตาล เสื้อคลุมสีกรมท่า; ห้ามเปลี่ยนสีผม สีตา หรือชุดหลัก", visual_prompt: "cinematic semi-realistic anime young man, slightly messy black hair, brown eyes, navy jacket, consistent face and outfit, moonlit lakeside, detailed film lighting", negative_prompt: "different hair color, different eye color, costume change, duplicate character, extra limbs, distorted hands, text, watermark" };
+  const girl = { id: "char_luna", name: "ลูน่า", role: "หญิงสาวปริศนา", age_range: "รูปลักษณ์วัยสาว", personality: ["อ่อนโยน", "ลึกลับ", "ซ่อนความเศร้าและความทรงจำที่เลือนหาย"], motivation: "ตามหาคนที่เคยให้คำสัญญาและรักษาความทรงจำของตน", look: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว", voice: "หญิงสาวเสียงใส นุ่มลึกและเศร้าเล็กน้อย", voice_id: "th-female-soft-01", continuity_lock: "ผมยาวสีเงิน ดวงตาสีฟ้าอ่อน ชุดสีขาวพลิ้ว; ห้ามเปลี่ยนสีผม สีตา หรือชุดหลัก", visual_prompt: "cinematic semi-realistic anime mysterious young woman, long silver hair, pale blue eyes, flowing white dress, consistent face and outfit, moonlit lakeside, delicate silver particles", negative_prompt: "different hair color, different eye color, costume change, duplicate character, extra limbs, distorted hands, text, watermark" };
   const setting = isMoonStory ? "ลานชมจันทร์ริมทะเลสาบในคืนพระจันทร์เต็มดวง" : "ถนนเงียบสงบในยามค่ำคืน";
   const duration = Math.max(1, Math.min(3, Number(project.duration) || 1)) * 60;
   const scenes = [
@@ -122,7 +122,7 @@ function buildOfflineEpisode(project) {
     scene.end_seconds = duration * (index + 1) / scenes.length;
     scene.time = formatTime(scene.start_seconds) + "–" + formatTime(scene.end_seconds);
   });
-  return { episode: 1, title: project.title, logline: premise, duration_seconds: duration, characters: [boy, girl], scenes };
+  return { episode: 1, title: project.title, logline: premise, duration_seconds: duration, style_guide: "อนิเมะกึ่งสมจริงแบบภาพยนตร์ แสงและสีต่อเนื่อง โทนแฟนตาซีดราม่า รายละเอียดตัวละครคงเดิมทุกฉาก", continuity_rules: ["ใช้ character_id เดิมทุกครั้งที่ตัวละครเดิมปรากฏ", "ห้ามเปลี่ยนใบหน้า ทรงผม สีตา และชุดหลักโดยไม่มีเหตุการณ์ในบท", "รักษาตำแหน่งทะเลสาบ ทิศทางแสงจันทร์ และพร็อพสำคัญให้ต่อเนื่อง", "เสียงของตัวละครต้องใช้ voice_id เดิมและคงบุคลิกการพูด"], relationships: [{ from: boy.id, to: girl.id, type: "คนแปลกหน้าที่เชื่อมโยงกันด้วยคำสัญญาในอดีต", status: "เริ่มต้นจากความสงสัยและค่อย ๆ เกิดความผูกพัน" }], characters: [boy, girl], scenes };
 }
 
 function renderEpisode(script) {
@@ -137,10 +137,25 @@ function renderEpisode(script) {
     card.className = "cast-card";
     addText(card, "b", "", character.name + " · " + character.role);
     addText(card, "p", "", "รูปลักษณ์: " + character.look);
-    addText(card, "p", "", "แนวเสียง: " + character.voice);
+    addText(card, "p", "", "ช่วงวัย: " + character.age_range);
+    addText(card, "p", "", "บุคลิก: " + character.personality.join(" · "));
+    addText(card, "p", "", "แรงจูงใจ: " + character.motivation);
+    addText(card, "p", "", "แนวเสียง: " + character.voice + " (" + character.voice_id + ")");
+    addText(card, "p", "character-lock", "ล็อกรูปลักษณ์: " + character.continuity_lock);
+    addText(card, "p", "character-prompt", "แนวทางสร้างภาพ: " + character.visual_prompt);
+    addText(card, "p", "character-prompt", "สิ่งที่ห้ามเกิด: " + character.negative_prompt);
     cast.append(card);
   });
   storyOutput.append(cast);
+  addText(storyOutput, "h4", "story-subtitle", "กฎประจำจักรวาลเรื่อง");
+  addText(storyOutput, "p", "story-visual-guide", "สไตล์ภาพ: " + script.style_guide);
+  script.continuity_rules.forEach(rule => addText(storyOutput, "p", "story-rule", "• " + rule));
+  addText(storyOutput, "h4", "story-subtitle", "ความสัมพันธ์ตัวละคร");
+  script.relationships.forEach(link => {
+    const from = script.characters.find(character => character.id === link.from);
+    const to = script.characters.find(character => character.id === link.to);
+    addText(storyOutput, "p", "story-rule", from.name + " ↔ " + to.name + ": " + link.type + " — " + link.status);
+  });
   addText(storyOutput, "h4", "story-subtitle", "ลำดับฉากและบทสนทนา");
   script.scenes.forEach((scene, index) => {
     const card = document.createElement("article");
