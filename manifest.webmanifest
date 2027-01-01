@@ -1,0 +1,10 @@
+{
+  "name": "AI Anime Studio",
+  "short_name": "Anime Studio",
+  "description": "AI anime series production workspace",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c0e16",
+  "theme_color": "#10121b",
+  "lang": "th"
+}
