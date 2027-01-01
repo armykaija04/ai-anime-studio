@@ -7,6 +7,7 @@ Cloud-first workspace for planning and producing short anime episodes.
 This repository currently contains the first responsive PWA interface foundation:
 - New-project form (title, premise, episode length, voice language, subtitle language)
 - Local draft preview in the browser
+- Offline story-outline prototype: creates a sample cast and four timed scenes/dialogue blocks from a project premise (template-based, not an AI model)
 - PWA manifest and a basic service worker shell cache
 
 **Not implemented yet:** AI story generation, character/scene image generation, voice generation, subtitle timing/translation, video editing/rendering, MP4 export, and publishing integrations. The current interface does not call external APIs and does not spend provider credits.
