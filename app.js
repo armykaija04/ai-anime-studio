@@ -275,6 +275,97 @@ function validateEpisode(script) {
   return checks;
 }
 
+function makeCharacterPrompt(character, styleGuide) {
+  return [
+    styleGuide || "cinematic semi-realistic anime, consistent visual design",
+    "CHARACTER: " + character.name + " (" + character.role + ")",
+    "APPEARANCE LOCK: " + character.continuity_lock,
+    "VISUAL DESCRIPTION: " + character.visual_prompt,
+    "Keep the same face, hairstyle, eye color, body proportions and primary outfit in every image.",
+    "No text, captions, logos or watermark."
+  ].join("\\n");
+}
+
+function makeScenePrompt(script, scene) {
+  const ids = new Set((scene.dialogue || []).map(line => line.character_id).filter(id => id && id !== "narrator"));
+  const cast = script.characters.filter(character => ids.has(character.id));
+  const locks = cast.map(character => character.name + ": " + character.continuity_lock).join("\\n");
+  const negatives = cast.map(character => character.negative_prompt).filter(Boolean).join(", ");
+  return [
+    script.style_guide || "cinematic semi-realistic anime",
+    "EPISODE " + script.episode + " / " + script.title,
+    "SCENE: " + scene.place,
+    "VISUAL ACTION: " + scene.visual,
+    "CAMERA: " + (scene.shot_type || "cinematic composition"),
+    "CHARACTER CONTINUITY:\\n" + (locks || "No named character required"),
+    "SCENE CONTINUITY: " + (scene.continuity_notes || ""),
+    "COMPOSITION: vertical 9:16 frame, cinematic lighting, detailed background, expressive natural poses, coherent perspective.",
+    "NEGATIVE: " + [negatives, "different face, inconsistent costume, extra fingers, deformed hands, duplicate people, text, subtitles, logo, watermark"].filter(Boolean).join(", ")
+  ].join("\\n\\n");
+}
+
+function buildVisualPackage(script) {
+  return {
+    format: "AI Anime Studio Visual Prompt Pack",
+    version: 1,
+    episode: script.episode,
+    title: script.title,
+    aspect_ratio: "9:16",
+    style_guide: script.style_guide,
+    continuity_rules: script.continuity_rules,
+    characters: script.characters.map(character => ({
+      id: character.id,
+      name: character.name,
+      continuity_lock: character.continuity_lock,
+      visual_prompt: makeCharacterPrompt(character, script.style_guide),
+      negative_prompt: character.negative_prompt
+    })),
+    scenes: script.scenes.map(scene => ({
+      id: scene.id,
+      time: scene.time,
+      place: scene.place,
+      prompt: makeScenePrompt(script, scene)
+    }))
+  };
+}
+
+async function copyStudioText(value, button) {
+  const original = button.textContent;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const field = document.createElement("textarea");
+      field.value = value;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      if (!copied) throw new Error("copy unavailable");
+    }
+    button.textContent = "คัดลอกแล้ว ✓";
+  } catch (error) {
+    button.textContent = "คัดลอกไม่สำเร็จ";
+  }
+  window.setTimeout(() => { button.textContent = original; }, 1800);
+}
+
+function downloadVisualPackage(script) {
+  const data = JSON.stringify(buildVisualPackage(script), null, 2);
+  const blob = new Blob([data], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "anime-visual-prompts-episode-" + script.episode + ".json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function renderEpisode(script) {
   storyOutput.replaceChildren();
   addText(storyOutput, "h3", "story-section-title", "ตอนที่ " + script.episode + " · " + script.title);
@@ -307,6 +398,12 @@ function renderEpisode(script) {
     addText(card, "p", "character-lock", "ล็อกรูปลักษณ์: " + character.continuity_lock);
     addText(card, "p", "character-prompt", "แนวทางสร้างภาพ: " + character.visual_prompt);
     addText(card, "p", "character-prompt", "สิ่งที่ห้ามเกิด: " + character.negative_prompt);
+    const promptButton = document.createElement("button");
+    promptButton.type = "button";
+    promptButton.className = "prompt-copy";
+    promptButton.textContent = "คัดลอก Prompt ตัวละคร";
+    promptButton.addEventListener("click", () => copyStudioText(makeCharacterPrompt(character, script.style_guide), promptButton));
+    card.append(promptButton);
     cast.append(card);
   });
   storyOutput.append(cast);
@@ -319,6 +416,43 @@ function renderEpisode(script) {
     const to = script.characters.find(character => character.id === link.to);
     addText(storyOutput, "p", "story-rule", from.name + " ↔ " + to.name + ": " + link.type + " — " + link.status);
   });
+  const visualSection = document.createElement("section");
+  visualSection.className = "visual-pack";
+  addText(visualSection, "h4", "", "ชุดเตรียมภาพสำหรับผลิตอนิเมะ");
+  addText(visualSection, "p", "story-help", "สร้าง Prompt แยกตามตัวละครและฉาก พร้อมล็อกรูปลักษณ์และสัดส่วนแนวตั้ง 9:16 ข้อมูลนี้ยังเป็นคำสั่งข้อความ ไม่ใช่ภาพที่สร้างเสร็จแล้ว");
+  const visualActions = document.createElement("div");
+  visualActions.className = "visual-actions";
+  const copyAll = document.createElement("button");
+  copyAll.type = "button";
+  copyAll.className = "prompt-copy";
+  copyAll.textContent = "คัดลอก Prompt ทั้งตอน";
+  copyAll.addEventListener("click", () => copyStudioText(JSON.stringify(buildVisualPackage(script), null, 2), copyAll));
+  const exportAll = document.createElement("button");
+  exportAll.type = "button";
+  exportAll.className = "prompt-copy";
+  exportAll.textContent = "ส่งออกชุด Prompt (.json)";
+  exportAll.addEventListener("click", () => downloadVisualPackage(script));
+  visualActions.append(copyAll, exportAll);
+  visualSection.append(visualActions);
+  script.characters.forEach(character => {
+    const item = document.createElement("p");
+    item.className = "visual-item";
+    item.textContent = "ตัวละคร: " + character.name + " · มีคำสั่งภาพและล็อกรูปลักษณ์";
+    visualSection.append(item);
+  });
+  script.scenes.forEach((scene, index) => {
+    const item = document.createElement("p");
+    item.className = "visual-item";
+    item.textContent = "ฉาก " + (index + 1) + ": " + scene.place + " · Prompt พร้อม";
+    const copyScene = document.createElement("button");
+    copyScene.type = "button";
+    copyScene.className = "prompt-copy";
+    copyScene.textContent = "คัดลอก Prompt ฉากนี้";
+    copyScene.addEventListener("click", () => copyStudioText(makeScenePrompt(script, scene), copyScene));
+    item.append(copyScene);
+    visualSection.append(item);
+  });
+  storyOutput.append(visualSection);
   addText(storyOutput, "h4", "story-subtitle", "ลำดับฉากและบทสนทนา");
   script.scenes.forEach((scene, index) => {
     const card = document.createElement("article");
@@ -328,6 +462,12 @@ function renderEpisode(script) {
     addText(card, "p", "scene-visual", "ภาพ: " + scene.visual);
     addText(card, "p", "scene-visual", "มุมกล้อง: " + scene.shot_type + " · ความต่อเนื่อง: " + scene.continuity_notes);
     scene.dialogue.forEach(line => addText(card, "p", "dialogue-line", line.who + ": “" + line.line + "” · อารมณ์: " + line.emotion));
+    const scenePromptButton = document.createElement("button");
+    scenePromptButton.type = "button";
+    scenePromptButton.className = "prompt-copy";
+    scenePromptButton.textContent = "คัดลอก Prompt ภาพฉาก";
+    scenePromptButton.addEventListener("click", () => copyStudioText(makeScenePrompt(script, scene), scenePromptButton));
+    card.append(scenePromptButton);
     storyOutput.append(card);
   });
   addText(storyOutput, "p", "story-disclaimer", "ต้นแบบนี้ใช้แม่แบบออฟไลน์เพื่อจัดโครงเรื่อง ไม่ใช่ผลลัพธ์จากโมเดล AI และยังไม่มีภาพ เสียง หรือไฟล์ MP4");
