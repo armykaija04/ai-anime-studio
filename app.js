@@ -287,10 +287,59 @@ function makeCharacterPrompt(character, styleGuide) {
 }
 
 function makeScenePrompt(script, scene) {
-  const ids = new Set((scene.dialogue || []).map(line => line.character_id).filter(id => id && id !== "narrator"));
-  const cast = script.characters.filter(character => ids.has(character.id));
-  const locks = cast.map(character => character.name + ": " + character.continuity_lock).join("\n");
-  const negatives = cast.map(character => character.negative_prompt).filter(Boolean).join(", ");
+  const dialogue = scene.dialogue || [];
+  const dialogueIds = dialogue.map(line => line.character_id).filter(id => id && id !== "narrator");
+  const sceneText = [
+    scene.place || "",
+    scene.visual || "",
+    scene.continuity_notes || "",
+    ...dialogue.map(line => line.text || "")
+  ].join(" ").toLocaleLowerCase();
+
+  // Include characters who are visible in the action, even when they have no dialogue.
+  const cast = script.characters.filter(character => {
+    const explicitlyInDialogue = dialogueIds.includes(character.id);
+    const mentionedById = sceneText.includes(String(character.id || "").toLocaleLowerCase());
+    const mentionedByName = character.name && sceneText.includes(character.name.toLocaleLowerCase());
+    const mentionedByRole = character.role && sceneText.includes(character.role.toLocaleLowerCase());
+    return explicitlyInDialogue || mentionedById || mentionedByName || mentionedByRole;
+  });
+
+  const locks = cast.map(character => {
+    const name = character.name + ": " + character.continuity_lock;
+    const isReflection = /เงาสะท้อน|ภาพสะท้อน|reflection/i.test(scene.visual || "");
+    const isShadow = /เงา|shadow/i.test(scene.visual || "");
+    const presence = isReflection
+      ? "SCENE PRESENCE: show this character only as the described reflection; keep the reflection visually tied to the same character, not a second physical person."
+      : isShadow
+        ? "SCENE PRESENCE: show this character in the described shadow form; preserve recognizable silhouette and visual identity without creating an extra full physical copy."
+        : "SCENE PRESENCE: show this character only if physically present in the described visual action.";
+    return name + "\n" + presence;
+  }).join("\n");
+
+  const negativeItems = [
+    ...cast.flatMap(character => (character.negative_prompt || "").split(",")),
+    "different face",
+    "inconsistent costume",
+    "extra fingers",
+    "deformed hands",
+    "unintended duplicate people",
+    "text",
+    "subtitles",
+    "logo",
+    "watermark"
+  ];
+  const seenNegatives = new Set();
+  const negatives = negativeItems
+    .map(item => item.trim())
+    .filter(Boolean)
+    .filter(item => {
+      const key = item.toLocaleLowerCase();
+      if (seenNegatives.has(key)) return false;
+      seenNegatives.add(key);
+      return true;
+    });
+
   return [
     script.style_guide || "cinematic semi-realistic anime",
     "EPISODE " + script.episode + " / " + script.title,
@@ -299,8 +348,9 @@ function makeScenePrompt(script, scene) {
     "CAMERA: " + (scene.shot_type || "cinematic composition"),
     "CHARACTER CONTINUITY:\n" + (locks || "No named character required"),
     "SCENE CONTINUITY: " + (scene.continuity_notes || ""),
+    "PROP AND LIGHTING CONTINUITY: preserve recurring important props, including the star-shaped pendant, and maintain the established moonlight direction and lakeside geography whenever relevant to this scene.",
     "COMPOSITION: vertical 9:16 frame, cinematic lighting, detailed background, expressive natural poses, coherent perspective.",
-    "NEGATIVE: " + [negatives, "different face, inconsistent costume, extra fingers, deformed hands, duplicate people, text, subtitles, logo, watermark"].filter(Boolean).join(", ")
+    "NEGATIVE: " + negatives.join(", ")
   ].join("\n\n");
 }
 
