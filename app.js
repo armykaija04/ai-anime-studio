@@ -231,7 +231,6 @@ generateStoryButton.addEventListener("click", () => {
   renderEpisode(currentScript);
   updateEpisodeControls();
   storyOutput.scrollIntoView({ behavior: "smooth", block: "start" });
-  updateEpisodeControls();
 });
 
 const nextEpisodeButton = document.querySelector("#next-episode");
