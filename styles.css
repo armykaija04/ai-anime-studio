@@ -26,3 +26,12 @@
 .cast-card .prompt-copy{width:100%}
 .scene-card>.prompt-copy{width:100%}
 @media(max-width:520px){.visual-actions{display:grid;grid-template-columns:1fr}.visual-actions .prompt-copy{width:100%}.visual-item{align-items:flex-start}.visual-item .prompt-copy{width:100%}}
+
+
+.scene-image-panel{margin:10px 0 16px;padding:12px;border:1px solid #343b50;border-radius:12px;background:#0e121d}
+.scene-image-panel>b{font-size:12px}
+.scene-image-note,.scene-image-status{font-size:10px;line-height:1.6;color:var(--muted);margin:6px 0}
+.scene-image-preview{display:block;width:100%;max-width:420px;max-height:620px;object-fit:contain;border-radius:10px;margin:10px auto;background:#080a10}
+.scene-image-open{display:inline-block;color:#c9c0ff;font-size:12px;margin-top:8px}
+.generate-scene-image{width:100%;margin-top:8px}
+.generate-scene-image:disabled{opacity:.45;cursor:wait}
