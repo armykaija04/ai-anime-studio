@@ -311,11 +311,14 @@ function makeScenePrompt(script, scene) {
     const namePattern = escapeRegExp(character.name);
     const namedReflection = new RegExp("(?:เงาสะท้อน|ภาพสะท้อน|reflection)\\s*(?:ของ|of)\\s*" + namePattern, "i").test(visual);
     const namedShadow = new RegExp("(?:เงา|ร่างเงา|shadow)\\s*(?:ของ|of)\\s*" + namePattern, "i").test(visual);
-    const presence = namedReflection
-      ? "SCENE PRESENCE: show this character only as their explicitly described reflection; do not add a second physical copy unless the visual action also explicitly shows the real person."
-      : namedShadow
-        ? "SCENE PRESENCE: show only the specifically described shadow/form of this character; do not transform other characters."
-        : "SCENE PRESENCE: this character is explicitly named in the visual action; depict them physically as described. Do not add other characters.";
+    const realPersonAlsoShown = namedReflection && /ตัวจริง|ร่างจริง|ตัวเขาเอง|ตัวเธอเอง|real person|actual person/i.test(visual);
+    const presence = namedReflection && realPersonAlsoShown
+      ? "SCENE PRESENCE: depict the named character physically AND show their separate reflection in the mirror. The reflection must move independently or later than the real person exactly as described; do not create any additional duplicate people."
+      : namedReflection
+        ? "SCENE PRESENCE: show this character only as their explicitly described reflection; do not add a physical copy unless explicitly described."
+        : namedShadow
+          ? "SCENE PRESENCE: show only the specifically described shadow/form of this character; do not transform other characters."
+          : "SCENE PRESENCE: this character is explicitly named in the visual action; depict them physically as described. Do not add other characters.";
     return character.name + ": " + (character.continuity_lock || "preserve established appearance") + "\n" + presence;
   }).join("\n");
 
