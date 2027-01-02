@@ -136,6 +136,16 @@ function buildNextEpisode(previous) {
   const boy = characters.find(character => character.id === "char_aki") || characters[0];
   const girl = characters.find(character => character.id === "char_luna") || characters[1];
   const arcs = {
+    2: {
+      title: "รอยทางสู่ประตูหิน",
+      logline: "แสงจากจี้รูปดาวนำอากิและลูน่าไปพบประตูหินที่ซ่อนอยู่ใต้ซากวิหาร",
+      scenes: [
+        ["ริมทะเลสาบใต้แสงจันทร์", "อากิกับลูน่ายืนข้างกัน จี้รูปดาวส่องแสงลงบนผิวน้ำและเผยสัญลักษณ์วงกลมใต้ผิวน้ำ", [[boy.name, "แสงจากจี้กำลังชี้อะไรบางอย่างอยู่ใต้น้ำ"], [girl.name, "ฉันจำสัญลักษณ์นี้ได้ มันอยู่บนประตูที่ถูกผนึกไว้"]]],
+        ["ทางเดินหินริมทะเลสาบ", "ลูน่าหยุดตรงแนวรากไม้เก่าและแตะสัญลักษณ์รูปดาวบนก้อนหิน", [[girl.name, "ทางเข้าน่าจะอยู่หลังแนวหินนี้"], [boy.name, "ถ้าเราเปิดมันได้ เราอาจรู้ว่าจี้นี้เป็นของใคร"]]],
+        ["ซุ้มประตูหินใต้รากไม้", "อากิยกจี้รูปดาวแตะช่องบนประตู ลวดลายหินค่อย ๆ สว่างขึ้น ขณะที่ลูน่ายืนอยู่ข้างเขา", [[boy.name, "มันตอบสนองกับจี้จริง ๆ"], [girl.name, "รอเดี๋ยว... ประตูนี้ไม่ควรถูกเปิด"]]],
+        ["หน้าประตูวิหารที่กำลังเปิด", "ประตูหินเลื่อนออก เผยบันไดมืดลงไปใต้ดิน เงาปริศนาทอดยาวอยู่ด้านใน ทั้งคู่ยืนมองจากด้านนอก", [["ผู้บรรยาย", "เมื่อประตูเปิด ความทรงจำที่ถูกผนึกก็เริ่มตื่นขึ้น"], [boy.name, "เรามาไกลขนาดนี้แล้ว ฉันจะไม่ปล่อยให้เธอเผชิญมันคนเดียว"]]]
+      ]
+    },
     3: {
       title: "ประตูที่ไม่ควรเปิด",
       logline: "อากิและลูน่าก้าวผ่านประตูหิน และพบความทรงจำที่ถูกผนึกไว้",
@@ -438,7 +448,8 @@ function downloadVisualPackage(script) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Give Safari time to begin the download before releasing the object URL.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const IMAGE_COOLDOWN_KEY = "ai-anime-studio-image-next-allowed-v1";
@@ -733,7 +744,19 @@ generateStoryButton.addEventListener("click", () => {
 
 const nextEpisodeButton = document.querySelector("#next-episode");
 if (nextEpisodeButton) nextEpisodeButton.addEventListener("click", () => {
-  if (!currentScript || episodeArchive.length >= 12) return;
+  if (!currentScript) return;
+  const currentIndex = episodeArchive.findIndex(episode => episode.episode === currentScript.episode);
+  if (currentIndex < 0) return;
+  // Re-open the already saved next episode instead of creating duplicate episode numbers.
+  if (currentIndex < episodeArchive.length - 1) {
+    currentScript = episodeArchive[currentIndex + 1];
+    saveState();
+    renderEpisode(currentScript);
+    updateEpisodeControls();
+    storyOutput.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (episodeArchive.length >= 12) return;
   const next = buildNextEpisode(currentScript);
   episodeArchive.push(next);
   currentScript = next;
