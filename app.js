@@ -508,10 +508,7 @@ function makeSceneImageUrl(prompt) {
     "?width=768&height=1365&nologo=true&seed=" + seed;
 }
 
-function startImageCooldown() {
-  nextImageAllowedAt = Date.now() + 46000;
-  try { localStorage.setItem(IMAGE_COOLDOWN_KEY, String(nextImageAllowedAt)); } catch (_) {}
-  if (imageCooldownTimer) window.clearInterval(imageCooldownTimer);
+function updateImageCooldownUI() {
   const update = () => {
     const remaining = Math.max(0, Math.ceil((nextImageAllowedAt - Date.now()) / 1000));
     document.querySelectorAll(".generate-scene-image").forEach(button => {
@@ -524,7 +521,17 @@ function startImageCooldown() {
     }
   };
   update();
-  imageCooldownTimer = window.setInterval(update, 1000);
+  if (nextImageAllowedAt > Date.now() && !imageCooldownTimer) {
+    imageCooldownTimer = window.setInterval(update, 1000);
+  }
+}
+
+function startImageCooldown() {
+  nextImageAllowedAt = Date.now() + 46000;
+  try { localStorage.setItem(IMAGE_COOLDOWN_KEY, String(nextImageAllowedAt)); } catch (_) {}
+  if (imageCooldownTimer) window.clearInterval(imageCooldownTimer);
+  imageCooldownTimer = null;
+  updateImageCooldownUI();
 }
 
 function attachSceneImageControls(container, script, scene) {
@@ -598,6 +605,8 @@ function attachSceneImageControls(container, script, scene) {
   }
   panel.append(generate, status, preview, openLink);
   container.append(panel);
+  // Resume the persisted countdown after a page refresh.
+  updateImageCooldownUI();
 }
 
 function renderEpisode(script) {
