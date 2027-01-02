@@ -464,10 +464,18 @@ let imageCooldownTimer = null;
 function makeSceneImagePrompt(script, scene) {
   const visual = String(scene.visual || "");
   const characters = Array.isArray(script.characters) ? script.characters : [];
-  const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่|the two of them|both characters/i.test(visual);
+  const escapeRegExp = value => String(value || "").replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+  // A character whose name is only spoken about must not be drawn into the scene.
+  let visualEvidence = visual;
+  characters.forEach(character => {
+    if (!character.name) return;
+    const spokenName = new RegExp("(?:เอ่ยชื่อ|เรียกชื่อ|พูดชื่อ|กล่าวชื่อ|กระซิบชื่อ)\\s*" + escapeRegExp(character.name), "gi");
+    visualEvidence = visualEvidence.replace(spokenName, " ");
+  });
+  const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่|the two of them|both characters/i.test(visualEvidence);
   const cast = characters.filter(character =>
     character.name && (
-      visual.includes(character.name) ||
+      visualEvidence.includes(character.name) ||
       (groupPresence && characters.length === 2)
     )
   );
