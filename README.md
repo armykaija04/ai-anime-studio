@@ -13,6 +13,7 @@ This repository currently contains the first responsive PWA interface foundation
 - Storyboard workbench: per-scene timing, shot list CSV, production handoff JSON, and per-scene image/voice/sound/edit tracking
 - AI Director Desk: builds a context-aware next-episode prompt from the saved series bible and recent episodes, plus a deeper structural continuity audit
 - Device Voice Preview: previews per-character dialogue using voices installed in the current browser/device and stores voice selections locally
+- Scene Prompt Pack v2: generates separate visual and negative prompts for every scene, includes scene-specific image instructions, character locks and exclusions, and exports the actual image prompt separately. This improves prompt specificity but does not prove that an external image provider followed the prompt.
 
 **Still not implemented:** real AI story generation (the Director Desk only prepares prompts for an external model), reliable semantic image verification, downloadable voice/audio generation (the current voice lab is preview-only), automatic subtitle translation/timing, video editing/rendering, MP4 export, and direct publishing integrations. The Director Desk performs structural checks only; it does not infer story content or inspect image pixels. Scene status checkboxes are manual production tracking only; they do not generate or verify assets. The current interface does not call external APIs and does not spend provider credits.
 

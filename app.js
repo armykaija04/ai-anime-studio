@@ -379,10 +379,38 @@ function makeScenePrompt(script, scene) {
     "NEGATIVE: " + negatives.join(", ")
   ].filter(Boolean).join("\n\n");
 }
+function getScenePromptParts(script, scene) {
+  const fullPrompt = makeScenePrompt(script, scene);
+  const marker = "\n\nNEGATIVE: ";
+  const splitAt = fullPrompt.lastIndexOf(marker);
+  return splitAt < 0
+    ? { visual_prompt: fullPrompt, negative_prompt: "extra people, duplicate characters, wrong appearance, malformed anatomy, text, logo, watermark" }
+    : { visual_prompt: fullPrompt.slice(0, splitAt), negative_prompt: fullPrompt.slice(splitAt + marker.length).trim() };
+}
+
+function prepareScenePromptData(script) {
+  if (!script || !Array.isArray(script.scenes)) return false;
+  let changed = false;
+  script.scenes.forEach(scene => {
+    if (!scene || typeof scene !== "object") return;
+    const parts = getScenePromptParts(script, scene);
+    if (!String(scene.visual_prompt || "").trim()) {
+      scene.visual_prompt = parts.visual_prompt;
+      changed = true;
+    }
+    if (!String(scene.negative_prompt || "").trim()) {
+      scene.negative_prompt = parts.negative_prompt;
+      changed = true;
+    }
+    if (Number(scene.prompt_version) !== 2) { scene.prompt_version = 2; changed = true; }
+  });
+  return changed;
+}
+
 function buildVisualPackage(script) {
   return {
     format: "AI Anime Studio Visual Prompt Pack",
-    version: 1,
+    version: 2,
     episode: script.episode,
     title: script.title,
     aspect_ratio: "9:16",
@@ -407,9 +435,13 @@ function buildVisualPackage(script) {
     })),
     scenes: script.scenes.map(scene => ({
       id: scene.id,
+      prompt_version: scene.prompt_version || 2,
       time: scene.time,
       place: scene.place,
-      prompt: makeScenePrompt(script, scene)
+      prompt: scene.visual_prompt || makeScenePrompt(script, scene),
+      visual_prompt: scene.visual_prompt || getScenePromptParts(script, scene).visual_prompt,
+      negative_prompt: scene.negative_prompt || getScenePromptParts(script, scene).negative_prompt,
+      image_prompt: makeSceneImagePrompt(script, scene)
     }))
   };
 }
@@ -465,7 +497,6 @@ function makeSceneImagePrompt(script, scene) {
   const visual = String(scene.visual || "");
   const characters = Array.isArray(script.characters) ? script.characters : [];
   const escapeRegExp = value => String(value || "").replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
-  // A character whose name is only spoken about must not be drawn into the scene.
   let visualEvidence = visual;
   characters.forEach(character => {
     if (!character.name) return;
@@ -474,48 +505,57 @@ function makeSceneImagePrompt(script, scene) {
   });
   const groupPresence = /ทั้งคู่|ทั้งสองคน|ทั้งสอง|พวกเขาทั้งคู่|the two of them|both characters/i.test(visualEvidence);
   const cast = characters.filter(character =>
-    character.name && (
-      visualEvidence.includes(character.name) ||
-      (groupPresence && characters.length === 2)
-    )
+    character.name && (visualEvidence.includes(character.name) || (groupPresence && characters.length === 2))
   );
-
   const characterDescriptions = cast.map(character => {
-    if (character.id === "char_aki") {
-      return "AKI: young man, slightly messy black hair, brown eyes, navy blue cloak/jacket, star-shaped pendant. Keep this exact design.";
-    }
-    if (character.id === "char_luna") {
-      return "LUNA: young woman, long silver hair, pale blue eyes, flowing white dress. Keep this exact design.";
-    }
-    const description = String(character.visual_prompt || character.continuity_lock || character.name)
-      .replace(/\s+/g, " ").slice(0, 260);
-    return character.name + ": " + description;
+    if (character.id === "char_aki") return "AKI: young man, slightly messy BLACK hair, BROWN eyes, NAVY-BLUE cloak/jacket, clearly visible STAR-SHAPED PENDANT. Preserve the same face and outfit.";
+    if (character.id === "char_luna") return "LUNA: young woman, unmistakably LONG SILVER-WHITE hair, PALE BLUE eyes, flowing PURE WHITE dress. Preserve the same face and outfit.";
+    return String(character.name || "Character") + ": " + String(character.visual_prompt || character.continuity_lock || character.name).replace(/\s+/g, " ").slice(0, 300);
   });
 
-  let sceneDescription = "Depict this exact action: " + visual;
+  let sceneDescription = "Show this exact scene and action without adding events: " + visual;
   if (/ทั้งคู่.*วิ่งผ่านอุโมงค์|ทั้งคู่วิ่งผ่านอุโมงค์/.test(visual)) {
-    sceneDescription = "MANDATORY CHARACTER-LED ACTION SHOT: exactly two young anime characters, shown from the FRONT, not from behind. Aki and Luna are actively SPRINTING toward the camera, not walking or standing. Both faces must be visible and recognizable. Aki is a young man with clearly visible messy BLACK hair and BROWN eyes, wearing a distinct NAVY-BLUE CLOAK over dark clothes; a glowing STAR-SHAPED PENDANT is clearly visible on his chest. Luna is a young woman with unmistakably LONG SILVER-WHITE HAIR and PALE BLUE EYES, wearing a long flowing PURE WHITE DRESS with loose fabric visibly streaming behind her; absolutely no dark skirt, school uniform, or black outfit. Show dynamic running: forward-leaning bodies, one foot lifted mid-stride, arms moving, hair and cloak flowing. Frame them in a medium-full shot so faces, hair colors, Aki's pendant and Luna's white dress are large and easy to see. Behind them, clearly show the ancient ruined stone temple tunnel at night. Their expressions are frightened as they flee footsteps pursuing them.";
+    sceneDescription = "Exactly two characters, Aki and Luna, actively SPRINT toward the camera through an ancient ruined stone temple tunnel at night. Both faces are visible. Aki has messy BLACK hair, BROWN eyes, a NAVY-BLUE cloak and a glowing STAR-SHAPED PENDANT. Luna has LONG SILVER-WHITE hair, PALE BLUE eyes and a flowing PURE WHITE dress streaming behind her. Show forward-leaning running poses, lifted feet and urgent frightened expressions. No other people.";
   } else if (/เงาสะท้อนของอากิ/.test(visual)) {
-    sceneDescription = "Aki stands directly before a large cracked mirror in a ruined chamber. Show Aki's real body and his separate mirror reflection together in the same composition. The reflection is delayed and smiles independently. No other people.";
+    sceneDescription = "Aki stands before a large cracked mirror in a ruined chamber. Show his real body and one separate mirror reflection in the same frame. The reflection moves later and smiles independently. Exactly one real Aki and his mirror reflection; no other people.";
   } else if (/ลูน่ายื่นมือจับอากิ/.test(visual)) {
-    sceneDescription = "Luna reaches out and firmly holds Aki on a narrow stone balcony above a deep abyss. A separate mysterious shadow behind them slowly takes a human-like shape. Show both characters and the shadow distinctly.";
+    sceneDescription = "On a narrow stone balcony above a deep abyss, Luna reaches out and firmly holds Aki. Behind them, one separate unidentified shadow slowly takes a human-like shape. Show Aki, Luna and the shadow as three distinct visual subjects; do not duplicate either character.";
   } else if (/เงาหยุดอยู่หลังเส้นแสง/.test(visual)) {
-    sceneDescription = "On stone stairs leading toward the water, one unidentified shadow stops behind a bright line of moonlight and leaves a small scrap of paper on the ground. Show the environment, the shadow, the light boundary and the paper; do not show Aki or Luna.";
+    sceneDescription = "On stone stairs leading toward the water, one unidentified shadow stops behind a bright line of moonlight and leaves one small scrap of paper on the ground. Show the stairs, waterward direction, bright light boundary, single shadow and paper clearly. Do NOT show Aki or Luna.";
   }
 
   const castText = characterDescriptions.length
-    ? "ONLY THESE VISIBLE CHARACTERS (" + cast.length + "): " + characterDescriptions.join(" ")
-    : "NO named characters visible. Do not invent people.";
-
+    ? "ONLY THE FOLLOWING NAMED CHARACTERS MAY APPEAR: " + characterDescriptions.join(" ")
+    : "NO NAMED CHARACTERS ARE VISIBLE. Show only the environment and subjects explicitly described in the scene action.";
+  const negativeItems = [
+    ...cast.flatMap(character => String(character.negative_prompt || "").split(",")),
+    ...String(scene.negative_prompt || "").split(","),
+    "unlisted people", "extra people", "duplicate characters", "wrong character identity",
+    "wrong hair color", "wrong eye color", "wrong primary outfit", "unrelated animals",
+    "bees", "insects", "random butterflies", "unrelated props", "random objects",
+    "extra limbs", "extra fingers", "deformed hands", "distorted face",
+    "collage", "multiple panels", "comic layout", "text", "subtitles", "logo", "watermark",
+    "photorealistic live action", "3d render"
+  ];
+  const seen = new Set();
+  const negatives = negativeItems.map(value => value.trim()).filter(Boolean).filter(value => {
+    const key = value.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   return [
-    "Create ONE cinematic semi-realistic anime film still, vertical portrait 9:16.",
-    "SCENE LOCATION: " + String(scene.place || "cinematic fantasy environment") + ".",
-    "MAIN ACTION: " + sceneDescription,
+    "Create ONE single cinematic semi-realistic Japanese anime film still. Vertical portrait 9:16.",
+    "EXACT LOCATION: " + String(scene.place || "the location described by the scene") + ".",
+    "SHOT TYPE: " + String(scene.shot_type || "cinematic establishing composition") + ".",
+    "EXACT ACTION: " + sceneDescription,
     castText,
-    "COMPOSITION: medium-wide cinematic action shot, keep named characters large and readable with faces visible; use a front three-quarter camera angle when characters are running, full-body dynamic poses, clear spatial relationships, detailed background, dramatic moonlit lighting.",
-    "VISUAL STYLE: clearly illustrated semi-realistic Japanese anime film frame, refined anime facial features and linework, painterly cinematic shading; NOT photorealistic, not live-action photography. Natural anatomy, expressive faces, coherent perspective, consistent color grading.",
-    "STRICT EXCLUSIONS: no rear view, no back-facing characters, no walking, no standing pose, no dark outfit on Luna, no dark skirt, no school uniform, no short black hair on Luna, no missing pendant, no hidden faces, no portrait-only framing, no wedding clothes, no pink outfit, no extra people, no duplicate characters, no character redesign, no photorealistic live-action look, no text, no subtitles, no logo, no watermark."
-  ].join("\n");
+    "VISUAL EVIDENCE: " + visual,
+    "CONTINUITY: " + String(scene.continuity_notes || "Preserve established character and world continuity."),
+    "COMPOSITION: Show the complete described action, required characters and important props clearly. Keep the environment recognizable. Use a close-up only when the shot type or action explicitly requires it. Do not invent extra subjects.",
+    "STYLE: illustrated semi-realistic anime, refined anime facial design and linework, painterly cinematic shading, natural anatomy, coherent perspective, detailed film lighting and consistent color grading.",
+    "NEGATIVE PROMPT: " + negatives.join(", ")
+  ].join("\n\n");
 }
 
 function makeSceneImageUrl(prompt) {
@@ -560,7 +600,7 @@ function attachSceneImageControls(container, script, scene) {
   title.textContent = "ภาพฉาก";
   const note = document.createElement("p");
   note.className = "scene-image-note";
-  note.textContent = "ใช้บริการภาพฟรีแบบไม่ต้องสมัครและไม่ใช้ API key จำกัด 1 ภาพต่อ 45 วินาทีต่อ IP โดยใช้โมเดล Sana ความละเอียดแนวตั้งอาจอยู่ราว 432×768 px และอาจมีโลโก้ผู้ให้บริการ ภาพที่โหลดได้ยังต้องตรวจความตรงกับฉากด้วยตนเอง";
+  note.textContent = "ส่งคำสั่งไปยังบริการสร้างภาพภายนอกแบบไม่ใช้ API key · ระบบเว้นระยะการกดสร้างประมาณ 46 วินาทีต่อครั้ง แต่คิวและข้อจำกัดของผู้ให้บริการอาจเปลี่ยนได้ รุ่นโมเดล ความละเอียด และโลโก้ขึ้นกับบริการ ภาพที่โหลดสำเร็จยังไม่ยืนยันว่าเนื้อหาตรงกับฉาก";
   panel.append(title, note);
 
   const preview = document.createElement("img");
@@ -638,6 +678,13 @@ function attachSceneImageControls(container, script, scene) {
 }
 
 function renderEpisode(script) {
+  const promptsChanged = prepareScenePromptData(script);
+  if (promptsChanged) {
+    const archiveIndex = episodeArchive.findIndex(episode => Number(episode.episode) === Number(script.episode));
+    if (archiveIndex >= 0) episodeArchive[archiveIndex] = script;
+    if (currentScript && Number(currentScript.episode) === Number(script.episode)) currentScript = script;
+    saveState();
+  }
   storyOutput.replaceChildren();
   addText(storyOutput, "h3", "story-section-title", "ตอนที่ " + script.episode + " · " + script.title);
   addText(storyOutput, "p", "story-logline", "แก่นเรื่อง: " + script.logline);

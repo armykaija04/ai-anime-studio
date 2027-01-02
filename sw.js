@@ -1,4 +1,4 @@
-const CACHE = "ai-anime-studio-shell-v5";
+const CACHE = "ai-anime-studio-shell-v6";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./production-suite.js", "./studio-workbench.js", "./ai-director-desk.js", "./voice-preview.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
