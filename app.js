@@ -441,7 +441,11 @@ function downloadVisualPackage(script) {
   URL.revokeObjectURL(url);
 }
 
-let nextImageAllowedAt = 0;
+const IMAGE_COOLDOWN_KEY = "ai-anime-studio-image-next-allowed-v1";
+let nextImageAllowedAt = (() => {
+  try { return Number(localStorage.getItem(IMAGE_COOLDOWN_KEY)) || 0; }
+  catch (_) { return 0; }
+})();
 let imageCooldownTimer = null;
 
 // Keep the full production prompt for export, but send a short, scene-first
@@ -506,6 +510,7 @@ function makeSceneImageUrl(prompt) {
 
 function startImageCooldown() {
   nextImageAllowedAt = Date.now() + 46000;
+  try { localStorage.setItem(IMAGE_COOLDOWN_KEY, String(nextImageAllowedAt)); } catch (_) {}
   if (imageCooldownTimer) window.clearInterval(imageCooldownTimer);
   const update = () => {
     const remaining = Math.max(0, Math.ceil((nextImageAllowedAt - Date.now()) / 1000));
@@ -553,24 +558,30 @@ function attachSceneImageControls(container, script, scene) {
   generate.disabled = Date.now() < nextImageAllowedAt;
   generate.addEventListener("click", () => {
     if (Date.now() < nextImageAllowedAt) return;
+    // If the last request failed, retry its exact URL after the cooldown.
+    // Pollinations documents that a FREE_LIMIT response should retry the same URL.
     const prompt = makeSceneImagePrompt(script, scene);
-    const imageUrl = makeSceneImageUrl(prompt);
-    scene.generated_image_url = imageUrl;
-    saveState();
+    const imageUrl = scene.image_retry_url || makeSceneImageUrl(prompt);
     status.textContent = "กำลังส่งคำสั่งสร้างภาพ…";
     preview.hidden = false;
+    openLink.hidden = true;
     preview.onload = () => {
+      scene.generated_image_url = imageUrl;
+      delete scene.image_retry_url;
+      saveState();
       status.textContent = "สร้างภาพและแสดงผลแล้ว";
       openLink.href = imageUrl;
       openLink.hidden = false;
     };
     preview.onerror = () => {
-      status.textContent = "โหลดภาพไม่สำเร็จ อาจเป็นเพราะบริการไม่พร้อมหรือจำกัดการใช้งาน ลองใหม่ภายหลัง";
+      scene.image_retry_url = imageUrl;
+      delete scene.generated_image_url;
+      saveState();
+      status.textContent = "บริการยังไม่ส่งไฟล์ภาพกลับมา ระบบเก็บคำขอเดิมไว้แล้ว รอให้ครบเวลาพักก่อนกดลองใหม่ (จะไม่สุ่ม URL ใหม่)";
       preview.hidden = true;
       openLink.hidden = true;
     };
     preview.src = imageUrl;
-    openLink.href = imageUrl;
     startImageCooldown();
   });
 
