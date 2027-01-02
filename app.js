@@ -471,7 +471,7 @@ function makeSceneImagePrompt(script, scene) {
 
   let sceneDescription = "Depict this exact action: " + visual;
   if (/ทั้งคู่.*วิ่งผ่านอุโมงค์|ทั้งคู่วิ่งผ่านอุโมงค์/.test(visual)) {
-    sceneDescription = "Aki and Luna are both clearly visible, running side by side through an ancient ruined stone temple tunnel at night. They are fleeing from mysterious footsteps behind them. The star-shaped pendant on Aki's chest glows and flashes, lighting their frightened faces. Show the tunnel environment, full-body action, and clear forward movement.";
+    sceneDescription = "ACTION MUST BE RUNNING, NOT WALKING: Aki and Luna sprint side by side through an ancient ruined stone temple tunnel at night, escaping mysterious footsteps chasing them. Show both characters from a FRONT THREE-QUARTER ANGLE, running diagonally toward the camera so both faces are clearly visible. Their bodies lean forward, arms and legs in dynamic running poses, hair and clothing moving with speed. Aki wears his navy cloak and a clearly visible glowing star-shaped pendant on his chest. Luna has long silver hair and a flowing WHITE dress (not a skirt or school uniform). Keep both characters large enough in frame to recognize their faces, while retaining the tall tunnel environment behind them.";
   } else if (/เงาสะท้อนของอากิ/.test(visual)) {
     sceneDescription = "Aki stands directly before a large cracked mirror in a ruined chamber. Show Aki's real body and his separate mirror reflection together in the same composition. The reflection is delayed and smiles independently. No other people.";
   } else if (/ลูน่ายื่นมือจับอากิ/.test(visual)) {
@@ -489,8 +489,8 @@ function makeSceneImagePrompt(script, scene) {
     "SCENE LOCATION: " + String(scene.place || "cinematic fantasy environment") + ".",
     "MAIN ACTION: " + sceneDescription,
     castText,
-    "COMPOSITION: wide or medium-wide environmental shot, full bodies when the action requires running, readable poses, clear spatial relationships, detailed background, dramatic moonlit lighting.",
-    "VISUAL STYLE: polished semi-realistic Japanese anime film, natural anatomy, expressive faces, coherent perspective, consistent color grading.",
+    "COMPOSITION: medium-wide cinematic action shot, keep named characters large and readable with faces visible; use a front three-quarter camera angle when characters are running, full-body dynamic poses, clear spatial relationships, detailed background, dramatic moonlit lighting.",
+    "VISUAL STYLE: clearly illustrated semi-realistic Japanese anime film frame, refined anime facial features and linework, painterly cinematic shading; NOT photorealistic, not live-action photography. Natural anatomy, expressive faces, coherent perspective, consistent color grading.",
     "STRICT EXCLUSIONS: no portrait-only framing, no wedding clothes, no pink outfit, no extra people, no duplicate characters, no character redesign, no text, no subtitles, no logo, no watermark."
   ].join("\n");
 }
