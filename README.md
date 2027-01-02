@@ -11,8 +11,9 @@ This repository currently contains the first responsive PWA interface foundation
 - PWA manifest and service-worker shell cache
 - Local production control center: project backup/restore, structural quality checks, subtitle SRT export and manual approval checklist
 - Storyboard workbench: per-scene timing, shot list CSV, production handoff JSON, and per-scene image/voice/sound/edit tracking
+- AI Director Desk: builds a context-aware next-episode prompt from the saved series bible and recent episodes, plus a deeper structural continuity audit
 
-**Still not implemented:** real AI story generation, reliable semantic image verification, automatic voice generation, automatic subtitle translation/timing, video editing/rendering, MP4 export, and direct publishing integrations. Scene status checkboxes are manual production tracking only; they do not generate or verify assets. The current interface does not call external APIs and does not spend provider credits.
+**Still not implemented:** real AI story generation (the Director Desk only prepares prompts for an external model), reliable semantic image verification, automatic voice generation, automatic subtitle translation/timing, video editing/rendering, MP4 export, and direct publishing integrations. The Director Desk performs structural checks only; it does not infer story content or inspect image pixels. Scene status checkboxes are manual production tracking only; they do not generate or verify assets. The current interface does not call external APIs and does not spend provider credits.
 
 ## Open the app
 
