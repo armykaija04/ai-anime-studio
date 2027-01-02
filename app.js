@@ -410,7 +410,7 @@ function prepareScenePromptData(script) {
 function buildVisualPackage(script) {
   return {
     format: "AI Anime Studio Visual Prompt Pack",
-    version: 1,
+    version: 2,
     episode: script.episode,
     title: script.title,
     aspect_ratio: "9:16",
@@ -435,6 +435,7 @@ function buildVisualPackage(script) {
     })),
     scenes: script.scenes.map(scene => ({
       id: scene.id,
+      prompt_version: scene.prompt_version || 2,
       time: scene.time,
       place: scene.place,
       prompt: scene.visual_prompt || makeScenePrompt(script, scene),
