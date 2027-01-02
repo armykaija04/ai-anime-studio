@@ -579,9 +579,9 @@ function attachSceneImageControls(container, script, scene) {
     // Keep the original short, English-led image prompt separate from the full export prompt.
     // If the provider rejected the previous request, retry that exact URL after cooldown.
     const prompt = makeSceneImagePrompt(script, scene);
+    const previousImageUrl = scene.generated_image_url || "";
     const imageUrl = scene.image_retry_url || makeSceneImageUrl(prompt);
     delete scene.image_retry_url;
-    delete scene.generated_image_url;
     status.textContent = "กำลังส่งคำสั่งสร้างภาพ…";
     preview.hidden = false;
     openLink.hidden = true;
@@ -595,11 +595,18 @@ function attachSceneImageControls(container, script, scene) {
     };
     preview.onerror = () => {
       scene.image_retry_url = imageUrl;
-      delete scene.generated_image_url;
       saveState();
-      status.textContent = "บริการยังไม่ส่งไฟล์ภาพกลับมา ระบบเก็บคำขอเดิมไว้แล้ว รอให้ครบเวลาพักก่อนกดลองใหม่ (จะไม่สุ่ม URL ใหม่)";
-      preview.hidden = true;
-      openLink.hidden = true;
+      status.textContent = "สร้างภาพใหม่ไม่สำเร็จ ระบบเก็บคำขอเดิมไว้ให้ลองอีกครั้ง" +
+        (previousImageUrl ? " และยังคงภาพเดิมไว้" : " หลังรอเวลาพัก");
+      if (previousImageUrl) {
+        preview.src = previousImageUrl;
+        preview.hidden = false;
+        openLink.href = previousImageUrl;
+        openLink.hidden = false;
+      } else {
+        preview.hidden = true;
+        openLink.hidden = true;
+      }
     };
     preview.src = imageUrl;
     startImageCooldown();
