@@ -89,3 +89,18 @@
 .workbench-task input{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#a99bff}
 .workbench-note{padding:9px;border-radius:8px;background:#292238;color:#e0c9a0;margin:14px 0 0}
 @media(max-width:520px){.workbench-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.workbench-actions{grid-template-columns:1fr}.workbench-task-grid{grid-template-columns:1fr 1fr}}
+
+
+/* AI Director Desk */
+.ai-director-desk{margin:18px 0;padding:16px;border:1px solid #514778;border-radius:14px;background:linear-gradient(145deg,#1c1a30,#111522)}
+.director-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.director-head h3{font-size:17px;margin:4px 0 0}
+.director-copy,.director-note{font-size:11px;line-height:1.7;color:var(--muted)}
+.director-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.director-actions button{width:100%;margin:0}
+.director-report{padding-top:12px;border-top:1px solid #ffffff12}
+.director-report h4{font-size:13px;margin:0 0 8px}
+.director-pass,.director-fail{font-size:11px;line-height:1.6;margin:6px 0}
+.director-pass{color:#79d7a0}.director-fail{color:#f0b36d}
+.director-note{padding:9px;border-radius:8px;background:#292238;color:#e0c9a0;margin:12px 0 0}
+@media(max-width:520px){.director-actions{grid-template-columns:1fr}}
