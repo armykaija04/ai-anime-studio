@@ -1,5 +1,5 @@
-const CACHE = "ai-anime-studio-shell-v3";
-const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./production-suite.js", "./studio-workbench.js", "./manifest.webmanifest"];
+const CACHE = "ai-anime-studio-shell-v4";
+const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./production-suite.js", "./studio-workbench.js", "./ai-director-desk.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
