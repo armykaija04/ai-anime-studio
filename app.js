@@ -496,8 +496,10 @@ function makeSceneImagePrompt(script, scene) {
 }
 
 function makeSceneImageUrl(prompt) {
+  // Explicitly select the legacy Flux model instead of relying on a changing default.
+  // Keep enhancement off so the service is less likely to rewrite the scene constraints.
   return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
-    "?width=768&height=1365&nologo=true";
+    "?model=flux&width=768&height=1365&nologo=true&enhance=false";
 }
 
 function startImageCooldown() {
