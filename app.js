@@ -496,12 +496,12 @@ function makeSceneImagePrompt(script, scene) {
 }
 
 function makeSceneImageUrl(prompt) {
-  // Explicitly select the legacy Flux model instead of relying on a changing default.
-  // Keep enhancement off so the service is less likely to rewrite the scene constraints.
-  // A fresh seed makes each click request a new image instead of reusing the same cached result.
+  // Use the anonymous Classic endpoint's supported no-key default model.
+  // Do not force Flux here: the free classic route currently serves its own default model.
+  // Keep a unique seed so a repeated click does not reuse the previous cached image.
   const seed = Date.now() + Math.floor(Math.random() * 1000000);
   return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
-    "?model=flux&width=768&height=1365&nologo=true&enhance=false&seed=" + seed;
+    "?width=768&height=1365&nologo=true&seed=" + seed;
 }
 
 function startImageCooldown() {
