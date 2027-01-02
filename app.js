@@ -567,8 +567,11 @@ function attachSceneImageControls(container, script, scene) {
     if (Date.now() < nextImageAllowedAt) return;
     // If the last request failed, retry its exact URL after the cooldown.
     // Pollinations documents that a FREE_LIMIT response should retry the same URL.
-    const prompt = makeSceneImagePrompt(script, scene);
-    const imageUrl = scene.image_retry_url || makeSceneImageUrl(prompt);
+    const prompt = makeScenePrompt(script, scene);
+    // Discard any stale retry URL from an earlier failed or incorrect request.
+    delete scene.image_retry_url;
+    delete scene.generated_image_url;
+    const imageUrl = makeSceneImageUrl(prompt);
     status.textContent = "กำลังส่งคำสั่งสร้างภาพ…";
     preview.hidden = false;
     openLink.hidden = true;
