@@ -565,13 +565,12 @@ function attachSceneImageControls(container, script, scene) {
   generate.disabled = Date.now() < nextImageAllowedAt;
   generate.addEventListener("click", () => {
     if (Date.now() < nextImageAllowedAt) return;
-    // If the last request failed, retry its exact URL after the cooldown.
-    // Pollinations documents that a FREE_LIMIT response should retry the same URL.
-    const prompt = makeScenePrompt(script, scene);
-    // Discard any stale retry URL from an earlier failed or incorrect request.
+    // Keep the original short, English-led image prompt separate from the full export prompt.
+    // If the provider rejected the previous request, retry that exact URL after cooldown.
+    const prompt = makeSceneImagePrompt(script, scene);
+    const imageUrl = scene.image_retry_url || makeSceneImageUrl(prompt);
     delete scene.image_retry_url;
     delete scene.generated_image_url;
-    const imageUrl = makeSceneImageUrl(prompt);
     status.textContent = "กำลังส่งคำสั่งสร้างภาพ…";
     preview.hidden = false;
     openLink.hidden = true;
@@ -579,7 +578,7 @@ function attachSceneImageControls(container, script, scene) {
       scene.generated_image_url = imageUrl;
       delete scene.image_retry_url;
       saveState();
-      status.textContent = "สร้างภาพและแสดงผลแล้ว";
+      status.textContent = "โหลดไฟล์ภาพได้แล้ว · โปรดตรวจว่าภาพตรงกับฉาก เพราะระบบยังไม่มี AI ตรวจเนื้อหาภาพ";
       openLink.href = imageUrl;
       openLink.hidden = false;
     };
