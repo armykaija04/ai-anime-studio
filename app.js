@@ -499,7 +499,7 @@ function makeSceneImageUrl(prompt) {
   // Explicitly select the legacy Flux model instead of relying on a changing default.
   // Keep enhancement off so the service is less likely to rewrite the scene constraints.
   // A fresh seed makes each click request a new image instead of reusing the same cached result.
-  const seed = Date.now();
+  const seed = Date.now() + Math.floor(Math.random() * 1000000);
   return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
     "?model=flux&width=768&height=1365&nologo=true&enhance=false&seed=" + seed;
 }
