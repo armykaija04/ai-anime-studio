@@ -552,7 +552,7 @@ function attachSceneImageControls(container, script, scene) {
   title.textContent = "ภาพฉาก";
   const note = document.createElement("p");
   note.className = "scene-image-note";
-  note.textContent = "ใช้บริการสร้างภาพฟรีแบบไม่ต้องสมัครและไม่ใช้ API key จำกัดประมาณ 1 ภาพต่อ 45 วินาทีต่อ IP ภาพเป็นไฟล์จากบริการภายนอก";
+  note.textContent = "ใช้บริการภาพฟรีแบบไม่ต้องสมัครและไม่ใช้ API key จำกัด 1 ภาพต่อ 45 วินาทีต่อ IP โดยใช้โมเดล Sana ความละเอียดแนวตั้งอาจอยู่ราว 432×768 px และอาจมีโลโก้ผู้ให้บริการ ภาพที่โหลดได้ยังต้องตรวจความตรงกับฉากด้วยตนเอง";
   panel.append(title, note);
 
   const preview = document.createElement("img");
