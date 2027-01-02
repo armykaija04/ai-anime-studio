@@ -35,3 +35,27 @@
 .scene-image-open{display:inline-block;color:#c9c0ff;font-size:12px;margin-top:8px}
 .generate-scene-image{width:100%;margin-top:8px}
 .generate-scene-image:disabled{opacity:.45;cursor:wait}
+
+
+/* Production suite */
+.production-center{margin:18px 0;padding:16px;border:1px solid #514778;border-radius:14px;background:linear-gradient(145deg,#171b2a,#111522)}
+.production-center-heading>div:first-child{font:700 9px Manrope,sans-serif;letter-spacing:1.6px;color:var(--accent)}
+.production-center-heading h3{font-size:17px;margin:5px 0 10px}
+.production-status,.production-warning,.production-check-summary{font-size:11px;line-height:1.65;color:var(--muted)}
+.production-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.production-metric{min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:#0e121d}
+.production-metric small,.production-metric b{display:block}
+.production-metric small{font-size:9px;color:var(--muted)}
+.production-metric b{font-size:15px;margin-top:3px;overflow-wrap:anywhere}
+.production-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.production-actions button,.production-actions label{width:100%;margin:0;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center}
+.production-actions .import-backup{position:relative;overflow:hidden}
+.production-actions .import-backup input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.production-qa,.production-checklist{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff12}
+.production-qa h4,.production-checklist h4{font-size:13px;margin:0 0 8px}
+.production-pass,.production-fail{font-size:11px;line-height:1.6;margin:6px 0}
+.production-pass{color:#79d7a0}.production-fail{color:#f0b36d}
+.production-warning{padding:9px;border-radius:8px;background:#292238;color:#e0c9a0}
+.production-check-row{display:flex;align-items:center;gap:9px;margin:9px 0;font-size:11px;line-height:1.5}
+.production-check-row input{width:17px;height:17px;flex:0 0 17px;margin:0;accent-color:#a99bff}
+@media(max-width:520px){.production-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.production-actions{grid-template-columns:1fr}}
